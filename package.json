@@ -1,0 +1,17 @@
+{
+  "name": "alasia-lost-isles",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Alasia: Lost Isles — Orren playable voxel prototype",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs studies/market-scene.test.cjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {}
+}
