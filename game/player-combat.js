@@ -1,0 +1,59 @@
+/** Player action timing is shared by input, animation, and combat resolution. */
+export const STRIKES = Object.freeze([
+  { duration: .52, stamina: 12, range: 2.12, arc: 2.05, impact: 16, drive: .52 },
+  { duration: .58, stamina: 14, range: 2.22, arc: 2.3, impact: 20, drive: .58 },
+  { duration: .68, stamina: 18, range: 2.35, arc: 1.8, impact: 30, drive: .72 },
+]);
+export const RELEASE = Object.freeze({ duration: .78, load: 40, range: 4.1, arc: Math.PI * 2, impact: 68 });
+export const DODGE_DURATION = .38;
+
+export function spendStamina(player, amount, delay = .38) {
+  player.stamina = Math.max(0, player.stamina - amount);
+  player.staminaDelay = Math.max(player.staminaDelay || 0, delay);
+}
+
+export function startStrike(player, now, heavy = false) {
+  if (player.hp <= 0 || player.attackTime > 0 || player.dodgeTime > 0 || player.guardBroken > 0) return false;
+  const combo = now - player.lastAttack > 1.14 ? 0 : (player.combo + 1) % 3;
+  const step = heavy ? RELEASE : STRIKES[combo];
+  if (heavy ? player.load < step.load : player.stamina < step.stamina) return false;
+  if (heavy) player.load -= step.load;
+  else spendStamina(player, step.stamina);
+  player.heavy = heavy;
+  player.combo = heavy ? player.combo : combo;
+  player.attackDuration = step.duration;
+  player.attackTime = step.duration;
+  player.attackHit = false;
+  player.bracing = false;
+  player.counterAttack = (player.counter || 0) > 0;
+  player.counter = 0;
+  player.lastAttack = now;
+  return true;
+}
+
+export function canDodge(player) {
+  if (player.hp <= 0 || player.dodgeTime > 0 || player.guardBroken > 0 || player.stamina < 22) return false;
+  if (player.attackTime <= 0) return true;
+  const progress = 1 - player.attackTime / player.attackDuration;
+  return progress >= (player.heavy ? .64 : .36);
+}
+
+export function startDodge(player, direction) {
+  if (!canDodge(player)) return false;
+  const length = Math.hypot(direction.x, direction.z);
+  player.dodgeX = length > .05 ? direction.x / length : Math.sin(player.facing);
+  player.dodgeZ = length > .05 ? direction.z / length : Math.cos(player.facing);
+  player.dodgeTime = DODGE_DURATION;
+  player.invulnerable = .27;
+  player.attackTime = 0;
+  player.bracing = false;
+  spendStamina(player, 22, .5);
+  return true;
+}
+
+export function recoverStamina(player, dt, sprinting = false) {
+  player.staminaDelay = Math.max(0, (player.staminaDelay || 0) - dt);
+  if (sprinting) { spendStamina(player, dt * 9, .28); return; }
+  if (player.attackTime > 0 || player.dodgeTime > 0 || player.guardBroken > 0 || player.staminaDelay > 0) return;
+  player.stamina = Math.min(100, player.stamina + dt * (player.bracing ? 4 : 26));
+}

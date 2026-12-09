@@ -6,22 +6,31 @@
 
 The game is live on GitHub Pages. Open the link in a browser with WebGL 2 support, then choose **Enter Marlbank**. No install or account is required.
 
-Walk the low shore as a **Shorer** in a short, complete field mission. Speak to Siv, read the displaced gauge, recover three iron fittings, break the load at South Cut, and bring the ferry crew a shore that will hold. The harbor, characters, work tools and props are built from original voxel geometry, with a muted slate, chalk, moss and rust palette.
+Walk the low shore as a **Shorer** in a short, complete field mission. Speak to Siv, read the displaced gauge, recover three iron fittings, break the load at South Cut, and bring the ferry crew a shore that will hold. The harbor, characters, work tools and props are built from original voxel geometry, with a muted slate, chalk, charcoal and rust palette.
 
 This is a single-player browser prototype of Marlbank, with exploration, conversations, telegraphed combat, bracing and load release, a keeper encounter, a field journal, a shore chart and local progress saves. It includes one playable profession and one mission. The wider campaign, other islands and the Sounder and Linewright professions remain design work.
 
-*The current title and playable shore are available in the live prototype linked above.*
+![Marlbank in the playable 0.3 build, with detailed voxel shorehands, worn stone, a working quay and flat slate interface](docs/04-presentation/marlbank-prototype-play.jpg)
+
+*Actual in-game capture. [View the title scene](docs/04-presentation/marlbank-prototype-title.jpg).*
+
+### Gameplay and visual refinement · 0.3
+
+The Shorer now has three distinct hammer strikes, a committed heavy release, stamina-driven footwork, and a timed **true brace** that opens an enemy to a stronger counter. Shell plates deflect frontal blows; flanking, broken balance, and recovery windows reward deliberate attacks. Ground warnings match the actual strike shapes. The keeper alternates overhead and sweep attacks, then adds a delayed radial blow after its bindings break.
+
+Characters have sculpted voxel surfaces with baked ambient shading, articulated shoulders, elbows, knees and ankles, planted feet, and separate strike, brace, dodge and recovery poses. Marlbank has more distinct working buildings, broken masonry transitions, drainage, fractured tidal rocks, moving cloth and shoreline foam. The camera sits closer and follows the action with restrained impact feedback; the interface uses flat slate panels and muted chalk/rust accents.
 
 ### Controls
 
 | Action | Keyboard / mouse |
 | --- | --- |
 | Move | **W A S D** or **arrow keys** |
+| Run | Hold **Shift** while moving |
 | Strike | **J** or **left mouse** |
-| Brace | Hold **Q** or **right mouse** |
+| Brace | Hold **Q** or **right mouse**; raise just before impact for a true brace |
 | Release accumulated load | **R**, with at least 40 load |
 | Dodge | **Space** |
-| Use a restorative | **F** |
+| Use a field dressing | **F** |
 | Talk, inspect or repair | **E** near the marked person or object |
 | Field journal | **Tab** |
 | Shore chart | **M** |

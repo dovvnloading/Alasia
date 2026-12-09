@@ -5,9 +5,9 @@ import { VoxelSculpt } from './characters.js';
 // resemble the straps of a ferry bridle. Heavy in front, flexible behind.
 const templates = new Map();
 const P = {
-  shell: '#798176', dark: '#545f59', ridge: '#959c8b', edge: '#afb49f',
-  hinge: '#c6c4af', crease: '#898e7d', joint: '#a3a58f',
-  sole: '#555e53', eye: '#343b32', highlight: '#bfc5ac',
+  shell: '#7c858e', dark: '#505c68', ridge: '#a0a6a9', edge: '#c0c1b8',
+  hinge: '#c5b9a8', crease: '#8a7e77', joint: '#a69b8e',
+  sole: '#4f565d', eye: '#303740', highlight: '#d0c8b7', silt: '#987c6c',
 };
 
 function joint(name, parent, x=0,y=0,z=0) {
@@ -83,7 +83,10 @@ function buildTemplate(variant) {
     .box(-.085,.285,-.31,.07,.035,.09,P.edge)
     .box(.105,.31,-.19,.10,.035,.075,P.ridge)
     .box(-.34,.19,.32,.07,.035,.09,P.ridge)
-    .box(.35,.17,.43,.065,.035,.09,P.edge);
+    .box(.35,.17,.43,.065,.035,.09,P.edge)
+    .box(-.34,.095,.55,.075,.035,.10,P.silt)
+    .box(.415,.06,.21,.035,.09,.065,P.silt)
+    .box(-.145,.215,.605,.07,.025,.065,P.edge);
   body.add(s.mesh('carapaceSurface'));
 
   const rear=joint('rearHinge',body,0,-.015,-.41);
@@ -138,7 +141,7 @@ export function createBridleshell(options={}) {
   animal.userData={
     kind:'bridleshell',height:.94*scale,phase:variant*1.3,
     rig:{body:animal.getObjectByName('shellBody'),rear:animal.getObjectByName('rearHinge'),legs},
-    lastAttack:0,attackClock:0,deathProgress:0,
+    lastAttack:0,attackClock:0,deathProgress:0,walkCycle:variant*1.3,walkWeight:0,
   };
   animal.userData.animate=(dt,time,state={})=>animateBridleshell(animal,dt,time,state);
   if(options.position)animal.position.copy(options.position);
@@ -147,37 +150,77 @@ export function createBridleshell(options={}) {
 }
 
 const clamp01=n=>Math.max(0,Math.min(1,Number(n)||0));
+const smooth=t=>{t=clamp01(t);return t*t*(3-2*t);};
+const supportPoint=new THREE.Vector3();
 
 export function animateBridleshell(animal,dt,time,state={}) {
   const d=animal.userData,r=d.rig;
   if(!r)return;
+  dt=Math.max(0,Math.min(.1,Number(dt)||0));
+  time=Number.isFinite(Number(time))?Number(time):0;
   const speed=clamp01(state.speed),hurt=clamp01(state.hurt);
   let attack=clamp01(state.attack);
   if(typeof state.attack==='boolean') {
     if(state.attack&&!d.lastAttack)d.attackClock=.6;
     d.lastAttack=state.attack;
-    d.attackClock=Math.max(0,d.attackClock-(dt||0));
+    d.attackClock=Math.max(0,d.attackClock-dt);
     attack=d.attackClock>0?1-d.attackClock/.6:0;
   }
-  d.deathProgress=Math.min(1,Math.max(0,d.deathProgress+(state.dead?(dt||0)*2.2:-(dt||0)*6)));
-  const death=d.deathProgress,phase=(time||0)*13+d.phase;
-  const brace=attack>0?Math.sin(Math.min(1,attack*2)*Math.PI):0;
-  const thrust=attack>0?Math.sin(Math.max(0,Math.min(1,(attack-.28)*1.6))*Math.PI):0;
+  d.deathProgress=Math.min(1,Math.max(0,d.deathProgress+(state.dead?dt*2.2:-dt*6)));
+  const death=d.deathProgress;
+  const winding=state.enemyState==='windup';
+  const rushing=state.enemyState==='attack';
+  const recovering=state.enemyState==='recover';
+  const stunned=state.enemyState==='stagger';
+  const coil=winding?smooth(state.windupProgress):attack>0&&attack<.34?smooth(attack/.34):0;
+  const thrust=rushing?1:attack>=.34&&attack<.68?Math.sin((attack-.34)/.34*Math.PI):0;
+  const spent=recovering?1-smooth((clamp01(state.recoveryProgress)-.30)/.70):attack>=.68?1-smooth((attack-.68)/.32):0;
+  const activityTarget=rushing?1.28:speed;
+  d.walkWeight+=(activityTarget-d.walkWeight)*(dt>0?1-Math.exp(-dt*13):1);
+  d.walkCycle+=dt*(rushing?24:12)*(.2+d.walkWeight*.8);
+  const phase=d.walkCycle+d.phase, walk=d.walkWeight*(winding||recovering||stunned?.12:1);
   const activity=1-death;
-  r.body.position.y=.43+Math.sin(phase*2)*.009*speed-brace*.09-death*.20;
-  r.body.position.z=thrust*.16*activity;
-  r.body.rotation.set(brace*.13-thrust*.13,Math.sin(phase)*speed*.035,hurt*.14+death*.42);
-  r.rear.rotation.x=Math.sin((time||0)*3.5+d.phase)*.018+brace*.18-death*.15;
-  r.rear.rotation.y=Math.sin(phase-.8)*speed*.045;
+  r.body.position.set(
+    Math.sin(phase)*walk*.008,
+    .43+Math.cos(phase*2)*.009*walk-coil*.085-thrust*.035-spent*.025+hurt*.035-death*.20,
+    (-coil*.035+thrust*.13-spent*.015)*activity,
+  );
+  r.body.rotation.set(-coil*.065+thrust*.115+spent*.055-hurt*.11,Math.sin(phase)*walk*.018,hurt*.12+death*.48);
+  // The rear membrane lifts and unfolds during recovery. Its pale, unarmoured
+  // surface is the same readable target that directional damage rewards.
+  r.rear.position.z=-.41-coil*.025+spent*.035;
+  r.rear.rotation.set(Math.sin(time*3.5+d.phase)*.018+coil*.13+spent*.29-death*.15,Math.sin(phase-.8)*walk*.04,Math.sin(time*7)*spent*.015);
   for(const leg of r.legs) {
-    const gait=phase+leg.index*Math.PI*.7+(leg.side===1?Math.PI:0);
-    const step=Math.sin(gait)*speed*activity;
-    leg.upper.rotation.y=step*.30-leg.side*brace*.10;
-    leg.upper.rotation.z=leg.side*(Math.max(0,Math.cos(gait))*speed*.12+brace*.07+death*.55);
-    leg.upper.rotation.x=step*.11;
-    leg.lower.rotation.z=-leg.side*(Math.max(0,-Math.cos(gait))*speed*.32+death*.85);
-    leg.lower.rotation.x=step*.13;
+    // Alternating tripods keep three feet in support at a time. The front pair
+    // spread and grip before a rush; the shell does not simply skate forward.
+    const gait=phase+(leg.index%2)*Math.PI+(leg.side===1?Math.PI:0);
+    const step=Math.sin(gait)*walk*activity;
+    const lift=Math.max(0,Math.cos(gait))*walk*activity;
+    const fore=leg.index===0?1:0, rear=leg.index===2?1:0;
+    leg.upper.rotation.y=-leg.side*(step*.27+coil*(fore?.16:-.06)+spent*(fore?.12:-.09));
+    leg.upper.rotation.z=leg.side*(lift*.20+coil*.34+spent*(fore?.18:.12)+death*.55);
+    leg.upper.rotation.x=step*.07+coil*(fore?-.10:.04)-spent*rear*.09;
+    leg.lower.rotation.z=-leg.side*(lift*.28+coil*.16+spent*.08+death*.85);
+    leg.lower.rotation.x=step*.10-coil*fore*.07;
+    leg.lower.rotation.y=0;
   }
+  if(stunned) {
+    r.body.position.y-=.045;
+    r.body.rotation.x+=.09;
+    r.rear.rotation.x+=.25;
+    for(const leg of r.legs)leg.upper.rotation.z+=leg.side*.15;
+  }
+  // Pitching the foreplate into a rush must not bury the front claws. A small
+  // support-height correction follows the articulated feet, not a world box.
+  let lowest=Infinity;
+  for(const leg of r.legs)for(const tip of [0,1]) {
+    supportPoint.set(leg.side*(tip?.12:.16),tip?-.30:-.29,tip?.16:.10)
+      .applyQuaternion(leg.lower.quaternion).add(leg.lower.position)
+      .applyQuaternion(leg.upper.quaternion).add(leg.upper.position)
+      .applyQuaternion(r.body.quaternion).add(r.body.position);
+    lowest=Math.min(lowest,supportPoint.y-.03);
+  }
+  r.body.position.y+=Math.max(0,-lowest)*(1-death);
 }
 
 export function disposeBridleshellResources() {

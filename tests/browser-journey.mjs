@@ -8,6 +8,7 @@
  *     node tests/browser-journey.mjs
  */
 import assert from 'node:assert/strict';
+import { attackHits } from '../game/systems.js';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -110,14 +111,14 @@ async function moveTo(page, x, z, { tolerance = .65, fighting = false } = {}) {
       await page.keyboard.press('r');
       await waitSimulation(page, .8);
     }
-    const angle = .58;
+    const angle = s.camera?.angle ?? .58;
     const screenX = Math.cos(angle) * dx - Math.sin(angle) * dz;
     const screenY = Math.sin(angle) * dx + Math.cos(angle) * dz;
     const length = Math.hypot(screenX, screenY);
     const direction = [];
     if (Math.abs(screenX / length) > .38) direction.push(screenX > 0 ? 'd' : 'a');
     if (Math.abs(screenY / length) > .38) direction.push(screenY > 0 ? 's' : 'w');
-    if (fighting) direction.push('j');
+    if (fighting) direction.push('q');
     await keys(page, direction);
     await waitSimulation(page, Math.min(.55, Math.max(.07, distance / 4.15 * .60)));
     stalled = distance > previousDistance - .03 ? stalled + 1 : 0;
@@ -135,33 +136,50 @@ async function interactWith(page, id) {
   await page.locator('#dialogue-actions button').click();
   return snapshot(page);
 }
-async function fightNearby(page, { range = 12.5, firstCapture = false } = {}) {
-  let captured = !firstCapture;
-  for (let i = 0; i < 100; i++) {
-    const s = await snapshot(page);
-    if (await recoverIfNecessary(page)) return false;
-    const nearby = s.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - s.player.x, e.z - s.player.z) < range);
-    if (!nearby.length) { await keys(page, []); return true; }
-    const closest = nearby.reduce((a, b) => Math.hypot(a.x - s.player.x, a.z - s.player.z) < Math.hypot(b.x - s.player.x, b.z - s.player.z) ? a : b);
-    if (Math.hypot(closest.x - s.player.x, closest.z - s.player.z) > 4.5) {
-      // A distant idle actor must be approached; holding Strike cannot attract
-      // an enemy outside its aggro radius, even though it is on the shore chart.
-      await moveTo(page, closest.x, closest.z, { tolerance: 2.5, fighting: true });
-      continue;
+function movementKeys(dx,dz,angle=.58){
+  const sx=Math.cos(angle)*dx-Math.sin(angle)*dz,sy=Math.sin(angle)*dx+Math.cos(angle)*dz,length=Math.hypot(sx,sy)||1,result=[];
+  if(Math.abs(sx/length)>.38)result.push(sx>0?'d':'a');
+  if(Math.abs(sy/length)>.38)result.push(sy>0?'s':'w');
+  return result;
+}
+const observedPatterns=new Set();
+async function fightNearby(page,{range=12.5,firstCapture=false}={}){
+  let captured=!firstCapture,dodged=false;
+  for(let i=0;i<1000;i++){
+    const s=await snapshot(page);
+    if(await recoverIfNecessary(page))return false;
+    const nearby=s.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-s.player.x,e.z-s.player.z)<range)
+      .sort((a,b)=>Math.hypot(a.x-s.player.x,a.z-s.player.z)-Math.hypot(b.x-s.player.x,b.z-s.player.z));
+    if(!nearby.length){await keys(page,[]);return true;}
+    const closest=nearby[0],distance=Math.hypot(closest.x-s.player.x,closest.z-s.player.z);
+    for(const e of nearby)if(e.state==='windup')observedPatterns.add(e.attackKind);
+    if(s.player.hp<65&&s.progress.flasks>0)await page.keyboard.press('f');
+    const hazards=nearby.filter(e=>['windup','attack'].includes(e.state)&&attackHits({x:e.telegraphX,z:e.telegraphZ,angle:e.telegraphAngle,shape:e.attackShape,range:e.attackRange,arc:e.attackArc,width:e.attackWidth},s.player,.5));
+    const danger=hazards[0];
+    if(danger){
+      const remaining=(1-danger.windupProgress)*danger.windupDuration;
+      if(!captured){await keys(page,['q']);await capture(page,'combat');captured=true;}
+      if(!dodged&&danger.state==='windup'&&remaining<.35&&s.player.stamina>=22&&s.player.attackTime<=0){
+        const direction=movementKeys(Math.cos(danger.telegraphAngle),-Math.sin(danger.telegraphAngle),s.camera?.angle);
+        await keys(page,direction);await page.keyboard.press('Space');await waitSimulation(page,.4);await keys(page,[]);dodged=true;continue;
+      }
+      const rushDistance=Math.hypot(danger.x-s.player.x,danger.z-s.player.z);
+      const raiseNow=danger.attackKind==='rush'?(danger.state==='attack'&&rushDistance<1.9):remaining<.15||danger.state==='attack';
+      if(raiseNow){await keys(page,['q']);await waitSimulation(page,.1);continue;}
+      await keys(page,[]);await waitSimulation(page,.06);continue;
     }
-    if (!captured && nearby.some(e => e.state === 'windup')) { await capture(page, 'combat'); captured = true; }
-    if (s.player.hp < 65 && s.progress.flasks > 0) await page.keyboard.press('f');
-    if (s.player.load >= 40) {
-      await keys(page, []);
-      await waitSimulation(page, .65);
-      await page.keyboard.press('r');
-      await waitSimulation(page, .8);
-    } else await keys(page, ['j']);
-    await waitSimulation(page, .75);
-    if (i % 15 === 0) console.log(`Combat: hp ${Math.ceil(s.player.hp)}, fittings ${s.progress.fittings}, alive ${nearby.map(e => `${e.kind}:${e.hp}`).join(', ')}`);
+    if(s.player.attackTime>0||s.player.dodgeTime>0){await keys(page,[]);await waitSimulation(page,.08);continue;}
+    if(distance>2.1){
+      const direction=movementKeys(closest.x-s.player.x,closest.z-s.player.z,s.camera?.angle);
+      await keys(page,direction);await waitSimulation(page,Math.min(.22,Math.max(.06,(distance-1.9)/4.35)));continue;
+    }
+    await keys(page,[]);
+    if(s.player.load>=40){await page.keyboard.press('r');await waitSimulation(page,.1);}
+    else if(s.player.stamina>=18){await page.keyboard.press('j');await waitSimulation(page,.1);}
+    else await waitSimulation(page,.18);
+    if(i%30===0)console.log(`Combat: hp ${Math.ceil(s.player.hp)}, stamina ${Math.ceil(s.player.stamina)}, braces ${s.combat.perfectBraces}, alive ${nearby.map(e=>`${e.kind}:${e.hp}`).join(', ')}`);
   }
-  await keys(page, []);
-  throw new Error('Combat did not resolve within the acceptance budget.');
+  await keys(page,[]);throw new Error('Combat did not resolve within the acceptance budget.');
 }
 
 try {
@@ -210,7 +228,12 @@ try {
   state = await snapshot(page);
   assert.equal(state.progress.bossDefeated, true);
   assert.equal(state.progress.fittings, 3);
-  results.checks.push('Defeated the keeper and recovered all fittings using strikes, load release and restoratives.');
+  results.combat={...state.combat,patterns:[...observedPatterns]};
+  assert.ok(state.combat.blocks>0,'Normal inputs must successfully brace an attack.');
+  assert.ok(state.combat.perfectBraces>0,'A deliberate input must earn a timed brace.');
+  assert.ok(state.combat.dodges>0,'The journey must exercise dodging.');
+  assert.ok(state.combat.exposedHits>0,'Recovery openings must reward actual hammer strikes.');
+  results.checks.push('Defeated the keeper and recovered all fittings with real movement, strikes, release, timed braces, dodges and dressings.');
   await capture(page, 'south-cut-cleared');
   await moveTo(page, 0, -27);
   state = await interactWith(page, 'sluice');

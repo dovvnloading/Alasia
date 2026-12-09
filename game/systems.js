@@ -276,37 +276,170 @@ export function damageForAttack(kind = 'light', combo = 0) {
   if (kind === 'brace' || kind === 'release') return 48;
   if (kind === 'warden') return 26;
   if (kind === 'drowned' || kind === 'held') return 13;
+  if (kind === 'bridleshell') return 16;
   if (kind === 'dodge') return 0;
   return [20, 24, 32][((Math.floor(combo) % 3) + 3) % 3];
 }
 
 const ENEMY_RULES = {
-  drowned: { maxHp: 64, speed: 1.75, aggro: 9, leash: 18, range: 1.8, windup: 0.82, active: 0.16, recovery: 0.86, damage: 13, arc: 1.65, radius: 0.43 },
-  warden: { maxHp: 280, speed: 1.35, aggro: 12, leash: 24, range: 3.15, windup: 1.12, active: 0.2, recovery: 1.18, damage: 26, arc: Math.PI * 2, radius: 0.8 },
+  drowned: { maxHp: 64, maxPoise: 42, speed: 1.65, aggro: 6, leash: 18, radius: 0.43, stagger: 0.85 },
+  bridleshell: { maxHp: 64, maxPoise: 46, speed: 2.05, aggro: 6.5, leash: 18, radius: 0.62, stagger: 1.05 },
+  warden: { maxHp: 280, maxPoise: 100, speed: 1.35, aggro: 6.5, leash: 24, radius: 0.8, stagger: 0.95 },
 };
+
+const ATTACK_PATTERNS = {
+  stroke: { shape: 'sector', range: 2.05, arc: 1.65, width: 0, engage: 1.75, windup: 0.94, active: 0.18, recovery: 1.14, damage: 14, guardDamage: 14 },
+  rush: { shape: 'lane', range: 3.92, arc: 0, width: 1.22, engage: 3.3, windup: 0.9, active: 0.38, recovery: 1.32, damage: 16, guardDamage: 17, speed: 8, reach: 0.88 },
+  overhead: { shape: 'lane', range: 3.5, arc: 0, width: 1.55, engage: 2.9, windup: 1.14, active: 0.2, recovery: 1.32, damage: 25, guardDamage: 20 },
+  sweep: { shape: 'sector', range: 3.05, arc: 3.85, width: 0, engage: 2.55, windup: 1.04, active: 0.24, recovery: 1.24, damage: 22, guardDamage: 19 },
+  slam: { shape: 'sector', range: 3.65, arc: Math.PI * 2, width: 0, engage: 3.0, windup: 1.5, active: 0.22, recovery: 1.65, damage: 28, guardDamage: 24 },
+};
+
+const rulesFor = enemy => ENEMY_RULES[enemy.kind] ?? ENEMY_RULES.drowned;
+const angleBetween = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+function nextAttack(enemy) {
+  if (enemy.kind === 'bridleshell') return 'rush';
+  if (enemy.kind !== 'warden') return 'stroke';
+  const sequence = enemy.phase === 2 ? ['slam', 'overhead', 'sweep'] : ['overhead', 'sweep'];
+  return sequence[enemy.attackIndex % sequence.length];
+}
+
+function setAttack(enemy, kind) {
+  const attack = ATTACK_PATTERNS[kind];
+  Object.assign(enemy, {
+    attackKind: kind, attackShape: attack.shape, attackRange: attack.range,
+    attackArc: attack.arc, attackWidth: attack.width,
+    windupDuration: attack.windup, attackDuration: attack.active, recoverDuration: attack.recovery,
+    telegraphX: enemy.x, telegraphZ: enemy.z, telegraphAngle: enemy.facing,
+    attackProgress: 0, recoveryProgress: 0, attackConnected: false,
+  });
+}
 
 export function createEnemy(kind = 'drowned', x = 0, z = 0, id = `${kind}:${x}:${z}`) {
   const rules = ENEMY_RULES[kind] ?? ENEMY_RULES.drowned;
-  return { id, kind, x, z, homeX: x, homeZ: z, hp: rules.maxHp, maxHp: rules.maxHp, state: 'idle', timer: 0, facing: 0, radius: rules.radius, windupProgress: 0 };
+  const enemy = {
+    id, kind, x, z, homeX: x, homeZ: z, hp: rules.maxHp, maxHp: rules.maxHp,
+    state: 'idle', timer: 0, facing: 0, radius: rules.radius, windupProgress: 0,
+    phase: 1, attackIndex: 0, attackSerial: 0, exposed: false,
+    poise: rules.maxPoise, maxPoise: rules.maxPoise, poiseDelay: 0, poiseLock: 0,
+  };
+  setAttack(enemy, nextAttack(enemy));
+  return enemy;
 }
 
-function eventFor(type, enemy, rules) {
+function eventFor(type, enemy, extra = {}) {
+  const attack = ATTACK_PATTERNS[enemy.attackKind];
   return {
-    type, id: enemy.id, kind: enemy.kind, x: enemy.x, z: enemy.z,
-    angle: enemy.facing, range: rules.range, arc: rules.arc,
-    damage: rules.damage, duration: rules.windup,
+    type, id: enemy.id, kind: enemy.kind, phase: enemy.phase, attackKind: enemy.attackKind,
+    attackId: `${enemy.id}:${enemy.attackSerial}`,
+    x: enemy.telegraphX, z: enemy.telegraphZ, angle: enemy.telegraphAngle,
+    shape: attack.shape, range: attack.range, arc: attack.arc, width: attack.width,
+    damage: attack.damage, guardDamage: attack.guardDamage, duration: attack.windup,
+    ...extra,
   };
 }
 
-/** Mutates one enemy; events have no side effects. Caller resolves movement and strike damage. */
-export function advanceEnemy(enemy, player, dt) {
+function recoverEnemy(enemy, duration, remainder = 0) {
+  enemy.state = 'recover';
+  enemy.recoverDuration = duration;
+  enemy.timer = duration + remainder;
+  enemy.windupProgress = 0;
+  enemy.attackProgress = 1;
+  enemy.recoveryProgress = 0;
+  enemy.exposed = true;
+}
+
+/** Interrupt an attack after a successful defense; repeated hits never extend this opening. */
+export function staggerEnemy(enemy, duration = 0.85) {
+  if (!enemy || enemy.hp <= 0 || enemy.state === 'dead' || enemy.state === 'stagger') return false;
+  const rules = rulesFor(enemy);
+  const opening = Math.max(clamp(finite(duration) ? duration : rules.stagger, 0.1, 2.5), enemy.state === 'recover' ? enemy.timer : 0);
+  enemy.state = 'stagger';
+  enemy.timer = opening;
+  enemy.recoverDuration = opening;
+  enemy.windupProgress = 0;
+  enemy.attackProgress = 0;
+  enemy.recoveryProgress = 0;
+  enemy.exposed = true;
+  enemy.poise = enemy.maxPoise ?? rules.maxPoise;
+  enemy.poiseDelay = 0;
+  enemy.poiseLock = opening + 0.8;
+  return true;
+}
+
+/** Apply an authored hit to armor/poise. Attack x/z is the attacker's position. */
+export function resolveEnemyHit(enemy, attack = {}) {
+  const result = { damage: 0, armored: false, exposed: false, staggered: false, killed: false };
+  if (!enemy || enemy.hp <= 0 || !finite(attack.damage) || attack.damage <= 0) return result;
+  const rules = rulesFor(enemy);
+  enemy.maxPoise ??= rules.maxPoise;
+  enemy.poise ??= enemy.maxPoise;
+  const exposed = enemy.state === 'recover' || enemy.state === 'stagger';
+  const bearing = finite(attack.x) && finite(attack.z)
+    ? Math.atan2(attack.x - enemy.x, attack.z - enemy.z) : enemy.facing;
+  const relative = Math.abs(angleBetween(bearing, enemy.facing));
+  let multiplier = exposed ? 1.25 : 1;
+  let poiseMultiplier = exposed ? 1.2 : 1;
+  if (!exposed && !attack.heavy) {
+    if (enemy.kind === 'bridleshell' && relative < 1.3) {
+      multiplier = 0.45;
+      poiseMultiplier = 0.3;
+    } else if (enemy.kind === 'bridleshell' && relative > 2.15) {
+      multiplier = 1.25;
+      poiseMultiplier = 1.2;
+    } else if (enemy.kind === 'warden' && (enemy.state === 'windup' || enemy.state === 'attack')) {
+      multiplier = 0.64;
+      poiseMultiplier = 0.35;
+    }
+  }
+  result.damage = Math.min(enemy.hp, Math.max(1, Math.round(attack.damage * multiplier)));
+  result.armored = multiplier < 1;
+  result.exposed = exposed || (enemy.kind === 'bridleshell' && relative > 2.15);
+  enemy.hp -= result.damage;
+  enemy.poiseDelay = 1.8;
+  if (enemy.hp <= 0) {
+    enemy.state = 'dead';
+    enemy.windupProgress = 0;
+    enemy.exposed = false;
+    result.killed = true;
+  } else if (enemy.state !== 'stagger' && !(enemy.poiseLock > 0)) {
+    const impact = finite(attack.impact) ? Math.max(0, attack.impact) : attack.heavy ? 55 : attack.damage * 0.75;
+    enemy.poise = Math.max(0, enemy.poise - impact * poiseMultiplier);
+    if (enemy.poise <= 0) result.staggered = staggerEnemy(enemy, rules.stagger);
+  }
+  return result;
+}
+
+/** A timed brace earns load and an interruption; a held guard still costs stamina. */
+export function evaluateBrace(attack, player, braceAge = Infinity) {
+  const failed = { blocked: false, perfect: false, guardBroken: false, staminaCost: 0, loadGain: 0, staggerTime: 0 };
+  if (!attack || !player || player.bracing === false || !finite(attack.x) || !finite(attack.z)
+    || !finite(player.x) || !finite(player.z)) return failed;
+  const direction = Math.atan2(attack.x - player.x, attack.z - player.z);
+  if (Math.abs(angleBetween(direction, player.facing ?? 0)) > 1.4) return failed;
+  const perfect = finite(braceAge) && braceAge >= 0 && braceAge <= 0.18;
+  const cost = perfect ? 4 : Math.max(10, attack.guardDamage ?? 14);
+  if (!finite(player.stamina) || player.stamina < cost) return { ...failed, guardBroken: true, staminaCost: Math.max(0, player.stamina || 0) };
+  return {
+    blocked: true, perfect, guardBroken: false, staminaCost: cost, loadGain: perfect ? 34 : 18,
+    staggerTime: perfect ? attack.kind === 'warden' ? 0.85 : 1.05 : 0,
+  };
+}
+
+/**
+ * Mutates an enemy. Optional move(position, delta, radius) resolves world collision
+ * before a rush can hit. `attack` starts presentation; `strike` attempts damage once.
+ */
+export function advanceEnemy(enemy, player, dt, { move } = {}) {
   const events = [];
   if (!finite(dt) || dt <= 0 || !enemy || !player) return events;
-  const rules = ENEMY_RULES[enemy.kind] ?? ENEMY_RULES.drowned;
+  const rules = rulesFor(enemy);
   if (!finite(enemy.hp)) enemy.hp = rules.maxHp;
   if (enemy.hp <= 0) {
     enemy.state = 'dead';
     enemy.windupProgress = 0;
+    enemy.exposed = false;
     return events;
   }
   enemy.homeX ??= enemy.x;
@@ -314,11 +447,34 @@ export function advanceEnemy(enemy, player, dt) {
   enemy.timer ??= 0;
   enemy.facing ??= 0;
   enemy.state ??= 'idle';
+  enemy.phase ??= 1;
+  enemy.attackIndex ??= 0;
+  enemy.attackSerial ??= 0;
+  enemy.maxHp ??= rules.maxHp;
+  enemy.maxPoise ??= rules.maxPoise;
+  enemy.poise ??= enemy.maxPoise;
+  enemy.poiseDelay ??= 0;
+  enemy.poiseLock ??= 0;
+  if (!ATTACK_PATTERNS[enemy.attackKind]) setAttack(enemy, nextAttack(enemy));
+  const moveBy = (dx, dz) => {
+    const previous = { x: enemy.x, z: enemy.z };
+    const desired = { x: dx, z: dz };
+    const resolved = move ? move(previous, desired, enemy.radius ?? rules.radius)
+      : { x: previous.x + dx, z: previous.z + dz };
+    if (!resolved || !finite(resolved.x) || !finite(resolved.z)) return { blocked: true };
+    enemy.x = resolved.x;
+    enemy.z = resolved.z;
+    const constrained = Math.hypot(enemy.x - previous.x - dx, enemy.z - previous.z - dz) > 0.001;
+    return { blocked: Boolean(resolved.blocked) || constrained };
+  };
   const playerAlive = (player.hp ?? player.health ?? 1) > 0;
   const advance = Math.min(dt, 0.25); // a tab wake-up never fast-forwards a fight
   const count = Math.max(1, Math.ceil(advance / (1 / 60)));
   const step = advance / count;
   for (let i = 0; i < count; i++) {
+    enemy.poiseLock = Math.max(0, enemy.poiseLock - step);
+    enemy.poiseDelay = Math.max(0, enemy.poiseDelay - step);
+    if (enemy.poiseDelay === 0 && enemy.state !== 'stagger') enemy.poise = Math.min(enemy.maxPoise, enemy.poise + step * 18);
     const dx = player.x - enemy.x;
     const dz = player.z - enemy.z;
     const separation = Math.hypot(dx, dz);
@@ -327,57 +483,93 @@ export function advanceEnemy(enemy, player, dt) {
       enemy.state = 'return';
       enemy.timer = 0;
       enemy.windupProgress = 0;
+      enemy.exposed = false;
+    }
+    if (playerAlive && enemy.kind === 'warden' && enemy.phase === 1 && enemy.hp <= enemy.maxHp * 0.5 && enemy.state !== 'return') {
+      enemy.phase = 2;
+      enemy.attackIndex = 0;
+      enemy.state = 'chase';
+      staggerEnemy(enemy, 1.45);
+      events.push(eventFor('phase', enemy, { duration: 1.45 }));
     }
 
     if (enemy.state === 'idle') {
       if (playerAlive && separation < rules.aggro) {
         enemy.state = 'chase';
-        events.push(eventFor('aggro', enemy, rules));
+        events.push(eventFor('aggro', enemy));
       }
     } else if (enemy.state === 'chase') {
       enemy.facing = Math.atan2(dx, dz);
-      if (separation <= rules.range * 0.88) {
+      const attackKind = nextAttack(enemy);
+      const attack = ATTACK_PATTERNS[attackKind];
+      if (separation <= attack.engage) {
+        setAttack(enemy, attackKind);
         enemy.state = 'windup';
-        enemy.timer = rules.windup;
+        enemy.timer = attack.windup;
         enemy.windupProgress = 0;
-        events.push(eventFor('telegraph', enemy, rules));
+        enemy.exposed = false;
+        enemy.attackSerial++;
+        events.push(eventFor('telegraph', enemy));
       } else if (separation > 0.001) {
-        const movement = Math.min(rules.speed * step, Math.max(0, separation - rules.range * 0.82));
-        enemy.x += dx / separation * movement;
-        enemy.z += dz / separation * movement;
+        const movement = Math.min(rules.speed * step, Math.max(0, separation - attack.engage * 0.94));
+        moveBy(dx / separation * movement, dz / separation * movement);
       }
     } else if (enemy.state === 'windup') {
       enemy.timer -= step;
-      enemy.windupProgress = clamp(1 - enemy.timer / rules.windup, 0, 1);
+      enemy.windupProgress = clamp(1 - enemy.timer / enemy.windupDuration, 0, 1);
       if (enemy.timer <= 0) {
         enemy.state = 'attack';
-        enemy.timer += rules.active;
-        events.push(eventFor('strike', enemy, rules));
+        enemy.timer += enemy.attackDuration;
+        enemy.attackIndex++;
+        enemy.attackProgress = 0;
+        events.push(eventFor('attack', enemy, { duration: enemy.attackDuration }));
+        if (enemy.attackKind !== 'rush') events.push(eventFor('strike', enemy));
       }
     } else if (enemy.state === 'attack') {
+      const activeStep = Math.min(step, Math.max(0, enemy.timer));
       enemy.timer -= step;
+      enemy.attackProgress = clamp(1 - enemy.timer / enemy.attackDuration, 0, 1);
+      if (enemy.attackKind === 'rush') {
+        const attack = ATTACK_PATTERNS.rush;
+        const moved = moveBy(Math.sin(enemy.telegraphAngle) * attack.speed * activeStep, Math.cos(enemy.telegraphAngle) * attack.speed * activeStep);
+        if (moved.blocked) {
+          enemy.timer = 0;
+          events.push(eventFor('impact', enemy, { x: enemy.x, z: enemy.z, duration: 0 }));
+        } else if (!enemy.attackConnected) {
+          const contact = eventFor('strike', enemy, { x: enemy.x, z: enemy.z, range: attack.reach });
+          if (attackHits(contact, player, player.radius ?? 0.36)) {
+            enemy.attackConnected = true;
+            events.push(contact);
+          }
+        }
+      }
       if (enemy.timer <= 0) {
-        enemy.state = 'recover';
-        enemy.timer += rules.recovery;
-        enemy.windupProgress = 0;
-        events.push(eventFor('recover', enemy, rules));
+        recoverEnemy(enemy, ATTACK_PATTERNS[enemy.attackKind].recovery, enemy.timer);
+        events.push(eventFor('recover', enemy, { x: enemy.x, z: enemy.z, duration: enemy.recoverDuration }));
       }
     } else if (enemy.state === 'recover' || enemy.state === 'stagger') {
       enemy.timer -= step;
-      if (enemy.timer <= 0) enemy.state = 'chase';
+      enemy.recoveryProgress = clamp(1 - enemy.timer / enemy.recoverDuration, 0, 1);
+      enemy.exposed = true;
+      if (enemy.timer <= 0) {
+        if (enemy.state === 'stagger') enemy.poise = enemy.maxPoise;
+        enemy.state = 'chase';
+        enemy.exposed = false;
+      }
     } else if (enemy.state === 'return') {
       const hx = enemy.homeX - enemy.x;
       const hz = enemy.homeZ - enemy.z;
       const homeDistance = Math.hypot(hx, hz);
       if (homeDistance <= rules.speed * step) {
-        enemy.x = enemy.homeX;
-        enemy.z = enemy.homeZ;
-        enemy.state = 'idle';
-        events.push(eventFor('idle', enemy, rules));
+        const moved = moveBy(hx, hz);
+        if (!moved.blocked) {
+          enemy.state = 'idle';
+          enemy.poise = enemy.maxPoise;
+          events.push(eventFor('idle', enemy, { x: enemy.x, z: enemy.z }));
+        }
       } else {
         enemy.facing = Math.atan2(hx, hz);
-        enemy.x += hx / homeDistance * rules.speed * step;
-        enemy.z += hz / homeDistance * rules.speed * step;
+        moveBy(hx / homeDistance * rules.speed * step, hz / homeDistance * rules.speed * step);
       }
     }
   }
@@ -386,8 +578,19 @@ export function advanceEnemy(enemy, player, dt) {
 
 /** Strike containment is shared by gameplay and deterministic combat tests. */
 export function attackHits(attack, target, targetRadius = 0.36) {
+  if (!attack || !target || !finite(attack.x) || !finite(attack.z) || !finite(target.x) || !finite(target.z) || !finite(attack.range)) return false;
+  targetRadius = finite(targetRadius) ? Math.max(0, targetRadius) : 0.36;
   const dx = target.x - attack.x;
   const dz = target.z - attack.z;
+  if (attack.shape === 'lane') {
+    const facing = attack.angle ?? 0;
+    const along = dx * Math.sin(facing) + dz * Math.cos(facing);
+    const across = dx * Math.cos(facing) - dz * Math.sin(facing);
+    const width = Math.max(0, attack.width ?? 1);
+    const nearAcross = clamp(across, -width / 2, width / 2);
+    const nearAlong = clamp(along, 0, Math.max(0, attack.range));
+    return Math.hypot(across - nearAcross, along - nearAlong) <= targetRadius;
+  }
   const separation = Math.hypot(dx, dz);
   if (separation > attack.range + targetRadius) return false;
   if (separation < targetRadius || attack.arc >= Math.PI * 2 - 0.001) return true;
