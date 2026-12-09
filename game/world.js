@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
-// Orren is an authored working shore. Coordinates stay in world metres; characters are ~2m tall.
+// Marlbank is an authored working shore. Coordinates stay in world metres; characters are ~2m tall.
 const SHORE=[[-22,-32],[-14,-36],[-4,-37],[7,-35],[15,-31],[20,-23],[23,-11],[23,1],[20,11],[14,17],[5,19],[-6,19],[-15,17],[-19,10],[-21,1],[-24,-13],[-24,-24]];
 const GROUND = (x,z) => z>=0 ? 0 : z<=-6 ? .8 : -z*.8/6;
 function inside(x,z,poly=SHORE){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
@@ -41,7 +41,7 @@ function makeHouse(scene,material,colliders,occluders,x,z,w,d,h,rand,variant=0){
   const ax=x+w*.27,az=front+1.03;for(const side of [-1,1])b.box(ax+side*.94,y+1.37,az+.44,.09,2.74,.09,P.timberDark);
   for(let j=0;j<8;j++){const xx=ax-.9+j*.26;b.box(xx,y+2.92,az-.1,.28,.08,1.63,j%4===0?0x8a8b79:0xaaa994);b.box(xx,y+2.76,az+.72,.28,.3,.065,j%4===0?0x8a8b79:0xaaa994);}
   lantern(b,x-w*.30,y+1.85,front+.24);
-  const m=b.mesh('Orren house — plaster, framing and individual shingles',material);m.userData.occluder=true;scene.add(m);occluders.push(m);
+  const m=b.mesh('Marlbank house — plaster, framing and individual shingles',material);m.userData.occluder=true;scene.add(m);occluders.push(m);
   return {x,z,w,d,h};
 }
 
@@ -100,7 +100,7 @@ export function createWorld(scene,{quality='high'}={}){
   for(const x of [-14.5,-6,1.5,6.8,15]){const z=17.3;colliders.push({x,z,w:.38,d:.38});detail.box(x,.52,z,.28,1.12,.29,P.timberDark);detail.box(x,1.13,z,.34,.10,.36,P.timberLight);for(let i=0;i<5;i++)detail.box(x,.48+i*.065,z,.33,.037,.34,0xa79f86);}
   rope(detail,[-6,1.0,17.3],[1.5,1.0,17.3],.40);rope(detail,[1.5,1.0,17.3],[6.8,1.0,17.3],.34);
   makeDocks(detail,colliders,rand);
-  const ferryBatch=new Batch();makeBoat(ferryBatch,0,0,rand,1,false);const ferryMesh=ferryBatch.mesh('Orren ferry — the long board',mat);ferryMesh.position.set(-10,0,25);scene.add(ferryMesh);
+  const ferryBatch=new Batch();makeBoat(ferryBatch,0,0,rand,1,false);const ferryMesh=ferryBatch.mesh('Marlbank ferry — the long board',mat);ferryMesh.position.set(-10,0,25);scene.add(ferryMesh);
   makeBoat(detail,18,26,rand,.76);
   // Harbour houses stay beside broad combat lanes.
   makeHouse(scene,mat,colliders,occluders,-10,5.0,6.3,5.1,3.7,rand,0);
@@ -174,7 +174,7 @@ export function createWorld(scene,{quality='high'}={}){
   for(let i=0;i<630;i++){const x=-23+rand()*46,z=-35+rand()*52;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w*.65&&Math.abs(c.z-z)<c.d*.65))continue;const y=GROUND(x,z),s=.12+rand()*.13;for(let j=0;j<3;j++)plants.box(x+(rand()-.5)*.25,y+s*.7,z+(rand()-.5)*.25,.065,s*(.9+rand()),.06,rand()>.5?P.grass:0x8b9276);if(i%5===0){plants.box(x+.07,y+.28,z,.035,.4,.035,0x7a846d);plants.box(x+.07,y+.50,z,.12,.09,.12,0xb3b39a);}}
   for(let i=0;i<85;i++){const a=rand()*Math.PI*2,r=17+rand()*7,x=Math.sin(a)*r,z=-9+Math.cos(a)*r;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w/2+1&&Math.abs(c.z-z)<c.d/2+1))continue;rock(stone,x,GROUND(x,z)-.08,z,.28+rand()*.65,rand,rand()>.5?P.stoneDark:P.stone);}
   // Worn survey signs are physically set into their streets.
-  addSign(scene,-10,3.0,7.65,'Low Quay');addSign(scene,9.2,3.35,8.78,'Orren stores');addSign(scene,0,5.37,-30.88,'South Cut');
+  addSign(scene,-10,3.0,7.65,'Low Quay');addSign(scene,9.2,3.35,8.78,'Marlbank stores');addSign(scene,0,5.37,-30.88,'South Cut');
   const foam=new Batch();for(let i=0;i<160;i++){const x=-35+rand()*70,z=19+rand()*18;if((x>-13&&x<-7&&z<29)||rand()>.6)continue;foam.box(x,-1.04+(rand()-.5)*.03,z,.24+rand()*1.4,.012,.025+rand()*.04,0xb0beb9,.05+rand()*.08);}
   scene.add(ground.mesh('Continuous terrain and individually laid paving',mat,false),stone.mesh('Coastal masonry, survey steps and mineral strata',mat),detail.mesh('Working harbour props, ferry, rope and timber',mat),plants.mesh('Fine voxel willows and shore planting',mat),north.mesh('South Cut tidal machine and load-bearing piers',mat),foam.mesh('Broken surf traces',mat,false));
   const sea=createSea(scene,quality);
@@ -184,7 +184,7 @@ export function createWorld(scene,{quality='high'}={}){
   const states={gauge:false,sluice:false,ferry:false};let departure=0;
   return {
     spawn:{x:0,z:14}, bounds, colliders, occluders,
-    interactables:[{id:'siv',x:2,z:12,label:'Siv',kind:'npc'},{id:'ada',x:-3,z:12,label:'Ada Sen',kind:'npc'},{id:'ferry',x:-10,z:15,label:'Ferry boarding',kind:'repair'},{id:'gauge',x:-7,z:-5,label:'Read the fallen gauge',kind:'inspect'},{id:'supply',x:11,z:0,label:'Orren stores',kind:'supply'},{id:'sluice',x:0,z:-27,label:'South Cut handwheel',kind:'repair'}],
+    interactables:[{id:'siv',x:2,z:12,label:'Siv',kind:'npc'},{id:'ada',x:-3,z:12,label:'Ada Sen',kind:'npc'},{id:'ferry',x:-10,z:15,label:'Ferry boarding',kind:'repair'},{id:'gauge',x:-7,z:-5,label:'Read the fallen gauge',kind:'inspect'},{id:'supply',x:11,z:0,label:'Marlbank stores',kind:'supply'},{id:'sluice',x:0,z:-27,label:'South Cut handwheel',kind:'repair'}],
     enemySpawns:[{kind:'drowned',x:-9.8,z:-10.3},{kind:'drowned',x:-3.7,z:-13.7},{kind:'drowned',x:4.2,z:-12.1},{kind:'drowned',x:8.6,z:-18.8},{kind:'drowned',x:-5.9,z:-22.7},{kind:'warden',x:0,z:-24.3}],
     landmarks:[{name:'Low Quay',x:0,z:13},{name:'Gauge Steps',x:-6,z:-5},{name:'Reedward',x:15,z:-3},{name:'South Cut',x:0,z:-27}],
     heightAt:GROUND,
@@ -192,6 +192,6 @@ export function createWorld(scene,{quality='high'}={}){
     setMechanismState(id,active=true){states[id]=active;},
     update(dt,time){sea.material.uniforms.uTime.value=time;needle.rotation.z=states.gauge?-.08:-.4+Math.sin(time*1.2)*.012;if(states.sluice)wheel.rotation.z+=dt*.22;if(states.ferry)departure=Math.min(1,departure+dt/24);const ease=departure*departure*(3-2*departure);ferryMesh.position.set(-10-Math.sin(ease*1.1)*6,Math.sin(time*.74)*.025,25+ease*20);ferryMesh.rotation.y=-ease*.45;ferryMesh.rotation.z=Math.sin(time*.59)*.007;},
     materials:[mat,sea.material],
-    artStats:{coast:'Authored Orren harbour',seed:473819,staticBatches:18}
+    artStats:{coast:'Authored Marlbank harbour',seed:473819,staticBatches:18}
   };
 }

@@ -158,8 +158,8 @@
       }
     } else {
       record(folio, model.slips[0].name, model.slips[0].lines);
-      record(folio, "Passenger return", ["Third bell · Households still waiting at Market Steps.", "E. Velt · Initials beside the names."]);
-      record(folio, "Second-stroke order", ["Fourth bell · Continue support at Verran’s grain berth.", "E. Velt · Authorizing officer."]);
+      record(folio, "Passenger return", ["Third bell · Households still waiting at Market Steps.", "O. Velt · Initials beside the names."]);
+      record(folio, "Second-stroke order", ["Fourth bell · Continue support at Verran’s grain berth.", "O. Velt · Authorizing officer."]);
     }
   }
 

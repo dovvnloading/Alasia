@@ -2,13 +2,13 @@
 
 At Gauge Steps the ferry crew and the surveyor have different ways to measure the drop. The surveyor has a cut in the stone. Tessa has the height a passenger can lift her boot. Use the distance between those two measurements to frame the landing.
 
-## Orren · The long board
+## Marlbank · The long board
 
-![A passenger takes a worker’s elbow to step onto wet planks. Tessa watches her boot. Two cuts in the stone on the right sit at different heights.](shore-studies/orren-gauge-steps.png)
+![A passenger takes a worker’s elbow to step onto wet planks. Tessa watches her boot. Two cuts in the stone on the right sit at different heights.](shore-studies/marlbank-gauge-steps.png)
 
 The passenger tests the plank with her heel before she gives it her weight. Tessa keeps her eye on the heel. The passenger has her eye on the rope ring. It is still round the heron's toe, and that throw counted.
 
-**On the landing.** Frame the passenger, plank and misaligned chisel cuts from the boat. Keep the wet wood dark enough to see the sole touch down. The field-worker shown here is one possible player appearance. [The long board](../03-gameplay/orren-field-sequence.md)
+**On the landing.** Frame the passenger, plank and misaligned chisel cuts from the boat. Keep the wet wood dark enough to see the sole touch down. The field-worker shown here is one possible player appearance. [The long board](../03-gameplay/marlbank-field-sequence.md)
 
 ## Keld · The cupboard show
 

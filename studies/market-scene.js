@@ -14,7 +14,7 @@
       phase: "approach", position: 0, ada: 0, moored: null, pulse: 0,
       secured: false, quiet: false, marked: false, tally: false, exit: false,
       memory: { sill: false, gutter: false }, receipt: false, witnessed: false,
-      text: "Ada sits in the stern with the pilot, sighting over her shoulder. You came south from Orren to find the brass half a ferry crew left at Sere forty-one years ago. The ebb after the second high has brought a few courses of the old market out of the Sound. Ada touches the pilot’s wrist. “Let her slide. There was a railing here.”"
+      text: "Ada sits in the stern with the pilot, sighting over her shoulder. You came south from Marlbank to find the brass half a ferry crew left at Sere forty-one years ago. The ebb after the second high has brought a few courses of the old market out of the Sound. Ada touches the pilot’s wrist. “Let her slide. There was a railing here.”"
     };
   }
 
@@ -30,7 +30,7 @@
   }
 
   const slips = [
-    { name: "Freight shed counterfoil", lines: ["Passage 71 · Sere ferry", "E. Velt orders this ferry to the freight berth.", "Eleven slings of rye landed · shore porter’s mark"] },
+    { name: "Freight shed counterfoil", lines: ["Passage 71 · Sere ferry", "O. Velt orders this ferry to the freight berth.", "Eleven slings of rye landed · shore porter’s mark"] },
     { name: "Chandler’s bill", lines: ["Hull 71 · Passage 17", "Lamp oil and two wick ends.", "Paid from the pilot’s purse"] },
     { name: "Sailing desk copy", lines: ["Passage 71 · Sere ferry", "Seats reserved for the return to Market Steps.", "Space to enter the landing left empty"] }
   ];
@@ -147,11 +147,11 @@
       s.text = (s.moored === "sill"
         ? "At the broken post Ada steps onto the thwart. She makes the pilot lie off a moment. The last corner of the oven goes under. Then she takes up an oar."
         : "You keep the brass hand high as Ada steps over the bow. The skiff backs out through the gutter. " + (s.memory.gutter ? "“Skin on,” she says once more, too softly for the pilot to hear." : "Ada waits until the last corner of the oven goes under before she takes up an oar."))
-        + " Back through Orren, then north to Verran on the third high. A freight clerk brings out three winter slips. Find what the ferry actually carried.";
+        + " Back through Marlbank, then north to Verran on the third high. A freight clerk brings out three winter slips. Find what the ferry actually carried.";
     } else if (id.startsWith("slip")) {
       if (id === "slip0") {
         s.receipt = true;
-        s.text = "The porter counted eleven slings of rye off passage 71. Ada sets the receipt beside the brass. “So that’s where she went.” She opens the sheet of people still at the steps. The Board chair sits opposite her. Iven, the surveyor, brings his order for the second stroke. Had Eran already seen who was waiting when he signed it?";
+        s.text = "The porter counted eleven slings of rye off passage 71. Ada sets the receipt beside the brass. “So that’s where she went.” She opens the sheet of people still at the steps. The Board chair sits opposite her. Iven, the surveyor, brings his order for the second stroke. Had Ostel already seen who was waiting when he signed it?";
       } else {
         s.text = id === "slip1" ? "The clerk puts his nail under Hull. A hull keeps its number across a hundred trips. The shore brass numbers the passage. Try the papers again."
           : "Ada keeps her hand on the sailing desk copy. “There’s our booking. Now show me who saw her unload.” Find a landing somebody witnessed.";
@@ -163,7 +163,7 @@
       const recognition = s.memory.gutter
         ? "Ada calls “Skin on?” Kit turns with a sack riding her hip. “Oh, for pity’s sake, Ada. My mam could hear you from her bed.”"
         : s.memory.sill ? "Ada holds her thumb out like a sticky spoon. Kit laughs. “You used to give me the clean end and tell me I was lucky.”" : "Ada picks out a woman tying up her sleeve on the sack line. “That’s Kit. Her mam rented the room behind our oven.”";
-      s.text = "Eran looks at his initials. Ada asks who took word to the people at the steps. He cannot name anybody. Later the crews publish the orders and Bela stops the powered hoist. On the fourth high, you find Ada on the hand-unloading stair. " + recognition + " Kit wants the room her family rented entered in her own name. There’s space opposite Ada’s family deed. The steward who knew them on Sere is just going on break.";
+      s.text = "Ostel looks at his initials. Ada asks who took word to the people at the steps. He cannot name anybody. Later the crews publish the orders and Bela stops the powered hoist. On the fourth high, you find Ada on the hand-unloading stair. " + recognition + " Kit wants the room her family rented entered in her own name. There’s space opposite Ada’s family deed. The steward who knew them on Sere is just going on break.";
     } else if (id === "spell") {
       s.phase = "done";
       s.witnessed = true;

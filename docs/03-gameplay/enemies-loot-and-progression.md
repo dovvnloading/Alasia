@@ -10,7 +10,7 @@ Alasia's enemy density comes from converging pressures at **faults, tide gates, 
 
 | Family | Origin and behavior | Combat identity | Telegraph language | Where it belongs |
 | --- | --- | --- | --- | --- |
-| **Bridleshells** | Territorial shell fauna disturbed by new ground pulses | Fast rushers, armored fronts, weaker sides; packs with one heavier charger | Shell crouch / scraped forward wedge; scraping audible + visible | Orren mudcuts, broken quay foundations |
+| **Bridleshells** | Territorial shell fauna disturbed by new ground pulses | Fast rushers, armored fronts, weaker sides; packs with one heavier charger | Shell crouch / scraped forward wedge; scraping audible + visible | Marlbank mudcuts, broken quay foundations |
 | **Chalk colonies** | Mineralizing fissure organisms growing under cyclic loading | Small linked bodies emerging along strain seams; area denial, vibration response | Pale branching ground cracks before emergence; porous collapses | South Cut, Keld galleries, Sere foundations |
 | **Held** | Workers trapped in failed harness response cycles, intermittently aware | Slow powerful repetitive strokes, dangerous proximity; possible disable interactions | Tool arm ratchets twice, local brace glows white at fracture | Maintenance chambers, unsafe historic rigs |
 | **Contract crews** | Paid guards and service workers protecting restricted controls | Formation defense, sappers, ranged bolted tools, shields with genuine limits | Hand signals, exposed winding gear, visible deployment | Verran archives, Selwick control routes |
@@ -35,7 +35,7 @@ Alasia's enemy density comes from converging pressures at **faults, tide gates, 
 - **Overloaded Rig:** anchored maintenance frame with predictable alternating slam; destroy/vent fitting after opening.
 - **Service Sapper:** human who prepares a safe but dangerous bolt-line; interrupts long setup and telegraphs the shot.
 
-The **Orren slice** should make 3–4 of these excellent rather than ship an entire atlas of interchangeable swarms. A normal family needs distinct size/silhouette, movement rhythm, attack range, vulnerability and loot rationale.
+The **Marlbank slice** should make 3–4 of these excellent rather than ship an entire atlas of interchangeable swarms. A normal family needs distinct size/silhouette, movement rhythm, attack range, vulnerability and loot rationale.
 
 ## 3. Boss design as a dramatic, mechanical argument
 
@@ -47,7 +47,7 @@ The **Orren slice** should make 3–4 of these excellent rather than ship an ent
 
 A Linewright can use pylons as route points, a Shorer can catch a stroke to redirect Counterload, a Sounder can read timing; **all** can damage and interact with the exposed vent. No profession gate. Successful combat buys a *temporary hold*, not a magical cure.
 
-**Final encounter — Sixth Jack, Outer Sill.** Eran’s extra stroke left the reserve half-seated. Repeated working cycles have worn its return against the guide. With the crew on site to unload the old route, the return jams during handover. The first phase pays off the double knock heard at South Cut. Cross the moving shoulders of the five working jacks and vent with the watch. In the second, frame a defender reaching from the service bridge and the cart lane tipping behind her. Catch the defender now and the bridge folds after her. Brace the lane first and her crew pulls her clear with a hand injury. Show the lost lane or the bandaged signal hand at the final reset. Each profession can reach either outcome. A defender may bar the approach until the far watch signals cover. Waiting under protection or crossing the service path keeps the encounter fully playable without harming a crewmate. The crew sets the authorized route after the collars seat. See [Outer Sill and the public setting](../02-narrative/campaign-spine.md#a9--the-sixth-jack-selwick).
+**Final encounter — Sixth Jack, Outer Sill.** Ostel’s extra stroke left the reserve half-seated. Repeated working cycles have worn its return against the guide. With the crew on site to unload the old route, the return jams during handover. The first phase pays off the double knock heard at South Cut. Cross the moving shoulders of the five working jacks and vent with the watch. In the second, frame a defender reaching from the service bridge and the cart lane tipping behind her. Catch the defender now and the bridge folds after her. Brace the lane first and her crew pulls her clear with a hand injury. Show the lost lane or the bandaged signal hand at the final reset. Each profession can reach either outcome. A defender may bar the approach until the far watch signals cover. Waiting under protection or crossing the service path keeps the encounter fully playable without harming a crewmate. The crew sets the authorized route after the collars seat. See [Outer Sill and the public setting](../02-narrative/campaign-spine.md#a9--the-sixth-jack-selwick).
 
 **Boss acceptance:** first death can be explained by an intelligible tell; readable patterns under 60fps; tactical counterplay for all three professions; failure not dependent on recognizing one unmarked safe pixel; phase transitions do not reset the physical rules.
 
@@ -96,7 +96,7 @@ A fitting must not secretly multiply damage on every skill with no corresponding
 
 All four standing islands participate in repair supply:
 - Keld mines and calibrates components.
-- Orren produces ropes, ferries and agricultural materials.
+- Marlbank produces ropes, ferries and agricultural materials.
 - Selwick maintains high-capacity collars.
 - Verran certifies and taxes major fittings.
 

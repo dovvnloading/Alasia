@@ -8,13 +8,13 @@ Alasia did not begin as a map with empty regions to fill. It began with a single
 
 The game's central question is not simply who built the machines. It is **who was permitted to choose which shore paid**.
 
-Early engineers openly sacrificed an almost empty shoal, Anset. In a later emergency the Board of Sills used the inhabited island of Sere to save the grain harbor at Verran, concealed the transfer, and denied the displaced families proper redress. The burden subsequently moved to Orren. People remember Sere; the government's charts just stopped admitting it. In the present, the transfer begins to break down.
+Early engineers openly sacrificed an almost empty shoal, Anset. In a later emergency the Board of Sills used the inhabited island of Sere to save the grain harbor at Verran, concealed the transfer, and denied the displaced families proper redress. The burden subsequently moved to Marlbank. People remember Sere; the government's charts just stopped admitting it. In the present, the transfer begins to break down.
 
 The player is a field-worker whose profession allows entry into dangerous structures. Through fights, rescues, damaged instruments, working families and conflicting records, they understand what the islands were built upon. No prophecy singles them out. Their expertise matters because it lets them **act**, but other people remain essential to any solution.
 
 ## The world must feel lived in
 
-Verran is not an evil capital. Its port keeps other islands fed. Keld's quarries make the fittings and depend on imported food. Orren's low agricultural ground grows that food and is now bearing hidden settlement. Selwick's stormwall is the only viable place for the major tidework machinery. Anset shows the original public trade-off; Sere shows the choice authorities hid.
+Verran is not an evil capital. Its port keeps other islands fed. Keld's quarries make the fittings and depend on imported food. Marlbank's low agricultural ground grows that food and is now bearing hidden settlement. Selwick's stormwall is the only viable place for the major tidework machinery. Anset shows the original public trade-off; Sere shows the choice authorities hid.
 
 These locations exist in relation to one another. Boats, charts, property rights, quarry labor, tides and food shipments shape where people live and how they speak. An old repair scar or an unpaid harbor fee can carry more story than an invented royal dynasty.
 
@@ -22,7 +22,7 @@ The setting is dark without being monotonous. Repairs are ingenious, markets are
 
 ## Characters are not mouthpieces
 
-Tessa Rul counts passengers and distrusts a government's impossible assurances; she must eventually bargain with the same harbor that put her island at risk. Iven Marr understands exact measurements but made himself complicit by publishing incomplete ones. Ada Sen has spent her adult life proving that a home erased from a chart was inhabited. Eran Velt once made an emergency choice with genuine reasons, then used those reasons to avoid admitting the continuing harm.
+Tessa Rul counts passengers and distrusts a government's impossible assurances; she must eventually bargain with the same harbor that put her island at risk. Iven Marr understands exact measurements but made himself complicit by publishing incomplete ones. Ada Sen has spent her adult life proving that a home erased from a chart was inhabited. Ostel Velt once made an emergency choice with genuine reasons, then used those reasons to avoid admitting the continuing harm.
 
 They have different loyalties, blind spots, voices and work to do apart from the hero. The drama arises when people who are partly right must bear the cost of being wrong.
 

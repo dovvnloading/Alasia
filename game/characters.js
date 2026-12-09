@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 
 /**
- * Original, articulated voxel sculpts for the Orren field prototype.
+ * Original, articulated voxel sculpts for the Marlbank field prototype.
  *
  * Voxels are a modelling medium here: small, exposed faces are combined into
  * one vertex-coloured surface per articulated part. No per-voxel scene nodes,

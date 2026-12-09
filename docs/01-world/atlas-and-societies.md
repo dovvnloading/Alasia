@@ -10,17 +10,17 @@ For the coastlines, landings and room plans, open the [playable Inner Sound atla
 
 | Location | Relative position | Elevation / physical role | Travel / dependence |
 | --- | --- | --- | --- |
-| **Keld** | Northwest | High, fractured quarry plateau | Stone and fitted seamglass depart by sheltered freight route toward Verran and Orren |
-| **Verran** | North-central | Stable ridge above vulnerable reclaimed harbor | Stores imported Orren grain; allocates lift; receives the main trunk from Selwick |
-| **Orren** | Southwest | Low alluvial terraces on donor-side shelf | Feeds and crews the Sound; ferries connect its quays to Verran and Keld |
+| **Keld** | Northwest | High, fractured quarry plateau | Stone and fitted seamglass depart by sheltered freight route toward Verran and Marlbank |
+| **Verran** | North-central | Stable ridge above vulnerable reclaimed harbor | Stores imported Marlbank grain; allocates lift; receives the main trunk from Selwick |
+| **Marlbank** | Southwest | Low alluvial terraces on donor-side shelf | Feeds and crews the Sound; ferries connect its quays to Verran and Keld |
 | **Selwick** | East, at oceanward throat | Narrow barrier and built stormwall | Controls the outer surge, tide-driven power and the main sill trunk |
 | **Anset** | East-southeast of the Inner Sound | Old test shoal, usually underwater | Warning beacons and exposed foundations accessible at exceptional low water |
-| **Sere** | South of Orren, on connected low shelf | Former inhabited donor, now submerged | Historic boat route and ruined approaches; salvage only under narrow tidal windows |
+| **Sere** | South of Marlbank, on connected low shelf | Former inhabited donor, now submerged | Historic boat route and ruined approaches; salvage only under narrow tidal windows |
 | **Outer Bar** | Beyond Selwick east | Breaking shoal | Makes an open-ocean escape and direct external trade difficult |
 
-**Connectivity:** Keld–Verran freight, Keld–Orren maintenance vessels, Verran–Orren staple trade, Verran–Selwick regulated service route, Orren–Sere former ferry route, Selwick–Anset low-water inspection. Most crossings are by **boat**; there are no implausible trans-island roads. Short causeways connect quay wards to local tidal facilities, not one island to another.
+**Connectivity:** Keld–Verran freight, Keld–Marlbank maintenance vessels, Verran–Marlbank staple trade, Verran–Selwick regulated service route, Marlbank–Sere former ferry route, Selwick–Anset low-water inspection. Most crossings are by **boat**; there are no implausible trans-island roads. Short causeways connect quay wards to local tidal facilities, not one island to another.
 
-**Weather logic:** ocean swell and severe weather enter from the eastern throat. Selwick's barrier limits surge in the Inner Sound. High Keld terrain has steeper runoff, while Orren absorbs river silt, which explains their distinct material and agriculture. Storm exposure and ebb access shape when quests can happen.
+**Weather logic:** ocean swell and severe weather enter from the eastern throat. Selwick's barrier limits surge in the Inner Sound. High Keld terrain has steeper runoff, while Marlbank absorbs river silt, which explains their distinct material and agriculture. Storm exposure and ebb access shape when quests can happen.
 
 **Distance discipline:** travel takes a meaningful part of a day and depends on weather, tide and ferry availability; exact kilometers and minutes remain **TBD pending a scale map**. The campaign compresses travel via authored transitions rather than pretending these islands are adjacent neighborhoods. Loading zones represent ferries, safe paths and time skips honestly.
 
@@ -32,7 +32,7 @@ For the coastlines, landings and room plans, open the [playable Inner Sound atla
 
 **City fabric:** tall stepped granaries on masonry plinths, contiguous narrow streets uphill, replacement tide marks under fresh render, iron gauge gates at the lower docks. The upper ridge is populous and securely above the sea; the lower port is where the allocation stakes are visible.
 
-**Who can use the quay.** The lower harbor handles loads too heavy to move by hand. When Bela stops the powered hoist, the loaded north ferry stays alongside and misses a passenger run. Small boats can still work the landing. Up the ridge, the Board has grain already in dry bond. Once Eran breaks the seal, people can carry it down in sacks.
+**Who can use the quay.** The lower harbor handles loads too heavy to move by hand. When Bela stops the powered hoist, the loaded north ferry stays alongside and misses a passenger run. Small boats can still work the landing. Up the ridge, the Board has grain already in dry bond. Once Ostel breaks the seal, people can carry it down in sacks.
 
 **Scenes with function:** **Counting Hall** (Board decisions and archive access); **North Granary** (demonstration of material stakes and supply-chain dependency); **Lower Dock Steps** (visible historic lift marks). Each supports a story beat and a playable route.
 
@@ -46,7 +46,7 @@ At **Washhouse Steps**, below the ridge on a separate strip of shore from the su
 
 **Economy:** blockstone, seamglass extraction and calibration, braceworks, iron fittings. Imports staple grain, timber and medicine. Their **Stonewrights** know that replacement collars are becoming harder to make; some concealed fractures to keep wages and food shipments flowing.
 
-**Social fault:** younger workers demand a full accounting of where fitted collars go. Older crews know that stopping shipments could endanger their relatives on Orren. The tension is material and generational, not “mine dwarves versus court nobles.”
+**Social fault:** younger workers demand a full accounting of where fitted collars go. Older crews know that stopping shipments could endanger their relatives on Marlbank. The tension is material and generational, not “mine dwarves versus court nobles.”
 
 **Built form:** stacked spoil ramps, counterweight lifts, washhouses, wedged retaining walls and mine galleries in which strain makes a recognizable ticking sound. Warm kilns in cold rain; white fracture seams on otherwise dark stone.
 
@@ -54,11 +54,11 @@ At **Washhouse Steps**, below the ridge on a separate strip of shore from the su
 
 **Removed and what breaks:** the setting loses the source of its technology and the labor history behind the Board's apparent miracles.
 
-## 4. Orren — the first island at risk
+## 4. Marlbank — the first island at risk
 
 **Why here:** mud-rich alluvial ground and protected inlets support market farms, reed fields, ferries and repair yards. It is also the easiest new donor because it lies on the **same low connected shelf as Sere**, and its foundations are less resistant than the ridge islands.
 
-**Economy:** grain, beans, reed rope, shallow-draft barges, salted river fish. The Orren Boat League keeps a shared ledger of rescue vessel capacity, an uncomfortable practical answer to the Board's evacuation promises.
+**Economy:** grain, beans, reed rope, shallow-draft barges, salted river fish. The Marlbank Boat League keeps a shared ledger of rescue vessel capacity, an uncomfortable practical answer to the Board's evacuation promises.
 
 **Built form:** raised floors on patched stone feet, drainage cuts, woven windbreaks, ferry ramps, water marks cut by families rather than state surveyors. Walls reveal old repairs beneath new repairs. No city-scale cathedral ruin on a tiny farming island.
 
@@ -68,13 +68,13 @@ At **Washhouse Steps**, below the ridge on a separate strip of shore from the su
 - **Reedward:** fields and terraced cottages cut by newly flooded ditches; civilians and displaced fauna.
 - **South Cut:** maintenance sluice and illegally opened donor valve; multi-stage combat encounter and first incontrovertible work order.
 
-Water drives Bridleshells from their burrows. Clearing one berth first decides what the last shallow ferry can carry. Afterward the damaged collar at South Cut and the stamped dispatch stub put the worker’s own clearance in question. [The long board](../03-gameplay/orren-field-sequence.md) gives the walk between the two berths and the return after Keld.
+Water drives Bridleshells from their burrows. Clearing one berth first decides what the last shallow ferry can carry. Afterward the damaged collar at South Cut and the stamped dispatch stub put the worker’s own clearance in question. [The long board](../03-gameplay/marlbank-field-sequence.md) gives the walk between the two berths and the return after Keld.
 
 **Removed and what breaks:** the player lacks a lived, inhabited first consequence; the central political accusation would remain abstract.
 
 ## 5. Selwick — the necessary control point
 
-**Why here:** a narrow island at the Sound's eastern mouth constricts tidal flow. Its masonry wall breaks the surge and the water turns the mills. The **Outer Sill** has five working jacks and a sixth to take overflow. Renn had recorded the wear on this reserve before Eran ordered the extra stroke. The gate race has a separate drive. A safe release of the Verran harbor trunk leaves the gates operable.
+**Why here:** a narrow island at the Sound's eastern mouth constricts tidal flow. Its masonry wall breaks the surge and the water turns the mills. The **Outer Sill** has five working jacks and a sixth to take overflow. Hesta had recorded the wear on this reserve before Ostel ordered the extra stroke. The gate race has a separate drive. A safe release of the Verran harbor trunk leaves the gates operable.
 
 **Economy:** tide machinery, pilotage, salvage, stormwall maintenance, lighthouse service. Food imports mean crew loyalties are mixed; closing the main trunk can save one shore and ruin the port workers' own homes.
 
@@ -92,9 +92,9 @@ Inside the wall at **Net Yard**, crews spread their nets on short hooks to pick 
 
 At Selwick a workboat now lies on two padded timber cradles for the same job. Two strips of planking stay hidden against the pads. On the walk from the service landing to Net Yard, pass a caulker looking up at the job. A chalk line along the seam she was working disappears under each cradle and comes out the other side. The boat will need to go up in the slings a second time. She waits for her mate to come back from unloading the service boat. At exceptional ebb the trial rings and the foot of the warning beacon still show at Anset.
 
-**Sere — the denied cost.** Forty-one years ago Sere had lived-in quay steps, property parcels, public burial marks and registered fishing families. The Board rerouted settlement there after a winter storm damaged Verran's harbor defenses. Inundation and rapid subsidence destroyed homes. Survivors carried documents and traditions to Orren and Verran. At exceptional ebb only portions of the **Market Steps** and workshop foundations emerge. Ada remembers where the ferry crew kept their brass tallies. You can still trace how the bakers and fish sellers reached the same ferry. One way ran above the stalls along the oven sill. The other sloped through a stone gutter so a woman filleting a catch could sweep the boards clean on the ebb. On market mornings the two trades argued about that gutter. The fishwives liked a good fall on it. The baker asked them to wait until his youngest had carried the flour up. Both ways met at the empty sockets below the survey cut. Walk them with Ada in [Market Steps](../../studies/market-steps.html).
+**Sere — the denied cost.** Forty-one years ago Sere had lived-in quay steps, property parcels, public burial marks and registered fishing families. The Board rerouted settlement there after a winter storm damaged Verran's harbor defenses. Inundation and rapid subsidence destroyed homes. Survivors carried documents and traditions to Marlbank and Verran. At exceptional ebb only portions of the **Market Steps** and workshop foundations emerge. Ada remembers where the ferry crew kept their brass tallies. You can still trace how the bakers and fish sellers reached the same ferry. One way ran above the stalls along the oven sill. The other sloped through a stone gutter so a woman filleting a catch could sweep the boards clean on the ebb. On market mornings the two trades argued about that gutter. The fishwives liked a good fall on it. The baker asked them to wait until his youngest had carried the flour up. Both ways met at the empty sockets below the survey cut. Walk them with Ada in [Market Steps](../../studies/market-steps.html).
 
-**Distinct storytelling roles:** Anset proves the rule. Sere proves the abuse. Orren proves that the abuse continues. **No third lost island unless a new causal role passes review.**
+**Distinct storytelling roles:** Anset proves the rule. Sere proves the abuse. Marlbank proves that the abuse continues. **No third lost island unless a new causal role passes review.**
 
 ## 7. Societies and institutions — friction without factions of cardboard
 
@@ -102,7 +102,7 @@ At Selwick a workboat now lies on two padded timber cradles for the same job. Tw
 
 **Office of Soundings:** gauge-keepers and chart surveyors; a few were ordered to hide donor allocations, while many field hands suspect manipulation. Divided loyalties make it a good site for believable defections.
 
-**Orren Boat League:** ferrymen, pilots and freight boat owners with a strict capacity ledger. Able to rescue people but not indefinitely; they demand decisions with names and numbers.
+**Marlbank Boat League:** ferrymen, pilots and freight boat owners with a strict capacity ledger. Able to rescue people but not indefinitely; they demand decisions with names and numbers.
 
 **Keld Stonewrights:** craft/trade association that controls safely fitting seamglass. Expert labor is scarce and not replaced by a magical factory. They have leverage but no food independence.
 

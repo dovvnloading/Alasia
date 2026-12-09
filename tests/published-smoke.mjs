@@ -140,7 +140,7 @@ async function smoke() {
   const moved = await snapshot();
   assert.ok(Math.hypot(moved.player.x - before.player.x, moved.player.z - before.player.z) > .5, 'Keyboard movement must change the actual player position.');
   report.movement = { before: before.player, after: moved.player };
-  report.checks.push('Entered Orren and moved using actual keyboard input.');
+  report.checks.push('Entered Marlbank and moved using actual keyboard input.');
 
   await page.keyboard.press('e');
   await page.locator('#dialogue').waitFor({ state: 'visible' });

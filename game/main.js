@@ -7,11 +7,11 @@ import { GameUI } from './ui.js';
 import { ShoreEffects, createTelegraph } from './effects.js';
 import { ShoreAudio } from './audio.js';
 
-const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), SAVE_KEY='alasia.orren.v1', SETTINGS_KEY='alasia.settings.v1';
+const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), SAVE_KEY='alasia.marlbank.v1', LEGACY_SAVE_KEY='alasia.orren.v1', SETTINGS_KEY='alasia.settings.v1';
 const defaults={quality:matchMedia('(pointer:coarse)').matches?'balanced':'high',audio:true,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,largeUI:false};
 let settings={...defaults},saved=null,storageAvailable=true;
 try { const v=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')||{};for(const k of ['audio','reducedMotion','largeUI'])if(typeof v[k]==='boolean')settings[k]=v[k];if(['high','balanced'].includes(v.quality))settings.quality=v.quality; }catch { /* Invalid settings never invalidate a journey. */ }
-try { saved=loadProgress(localStorage.getItem(SAVE_KEY)); }catch {storageAvailable=false;}
+try { saved=loadProgress(localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(LEGACY_SAVE_KEY)); }catch {storageAvailable=false;}
 
 const renderer=new THREE.WebGLRenderer({canvas:$('world-canvas'),antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
@@ -36,7 +36,7 @@ for(const [kind,x,z,facing,role] of [['siv',2,12,2.5,'Shore crew'],['ada',-3,12,
   const actor=createCharacter(kind,{variant:npcs.length%3});actor.position.set(x,world.heightAt(x,z)+.07,z);actor.rotation.y=facing;scene.add(actor);const shadow=effects.shadow(1.3);shadow.position.set(x,world.heightAt(x,z)+.04,z);const label=kind==='worker'?null:ui.createLabel(kind==='siv'?'Siv':'Ada Sen',role);npcs.push({kind,x,z,actor,shadow,label,facing});
 }
 const enemies=world.enemySpawns.map((spawn,i)=>{
-  const kind=i<2?'bridleshell':spawn.kind,enemy=createEnemy(kind,spawn.x,spawn.z,`orren-${i}`);enemy.visualKind=kind;enemy.actor=kind==='bridleshell'?createBridleshell({variant:i}):createCharacter(kind,{variant:i%3});enemy.actor.position.set(enemy.x,world.heightAt(enemy.x,enemy.z)+.06,enemy.z);scene.add(enemy.actor);enemy.shadow=effects.shadow(kind==='warden'?2.5:kind==='bridleshell'?2.2:1.6);enemy.telegraph=createTelegraph(scene,kind==='warden'?3.15:1.8,kind==='warden'?Math.PI*2:1.65);enemy.label=ui.createLabel('', '',true);enemy.hurt=0;enemy.deathAge=0;enemy.animAttack=0;enemy.radius=kind==='bridleshell'?.62:enemy.radius;return enemy;
+  const kind=i<2?'bridleshell':spawn.kind,enemy=createEnemy(kind,spawn.x,spawn.z,`marlbank-${i}`);enemy.visualKind=kind;enemy.actor=kind==='bridleshell'?createBridleshell({variant:i}):createCharacter(kind,{variant:i%3});enemy.actor.position.set(enemy.x,world.heightAt(enemy.x,enemy.z)+.06,enemy.z);scene.add(enemy.actor);enemy.shadow=effects.shadow(kind==='warden'?2.5:kind==='bridleshell'?2.2:1.6);enemy.telegraph=createTelegraph(scene,kind==='warden'?3.15:1.8,kind==='warden'?Math.PI*2:1.65);enemy.label=ui.createLabel('', '',true);enemy.hurt=0;enemy.deathAge=0;enemy.animAttack=0;enemy.radius=kind==='bridleshell'?.62:enemy.radius;return enemy;
 });
 for(const house of world.occluders){house.material=house.material.clone();house.material.transparent=true;house.userData.opacity=1;}
 const objectiveMarker=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:0xe4e3cb,transparent:true,opacity:.85}));scene.add(objectiveMarker);

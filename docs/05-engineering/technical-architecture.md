@@ -124,6 +124,6 @@ Do not generate scaffolding for optional services at this stage. The smallest la
 
 ## 11. From fiction to a working Three.js scene
 
-When we start development, build an Orren space that can be navigated at a locked combat scale, with a controllable character, one enemy with readable attacks, and clear hit and dodge feedback. Give each profession one genuinely different interactive move. From there, add the South Cut fault, the gauge mystery, Tessa and the ferry, saving the world as a consistent playable state and not just a set of effects.
+When we start development, build an Marlbank space that can be navigated at a locked combat scale, with a controllable character, one enemy with readable attacks, and clear hit and dodge feedback. Give each profession one genuinely different interactive move. From there, add the South Cut fault, the gauge mystery, Tessa and the ferry, saving the world as a consistent playable state and not just a set of effects.
 
 The code should grow alongside the design, not wait for a separate approval system. Measure browser responsiveness and adjust how assets, crowds and effects are rendered as the project becomes real. The [development outline](../06-production/development-outline.md) stays short and practical.

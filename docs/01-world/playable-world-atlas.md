@@ -1,8 +1,8 @@
 # Alasia · The playable Inner Sound
 
-On Orren you can look across a ditch and see the quilt you came for. Getting it onto a boat is another matter. On Verran you can stand within earshot of someone washing a coat and have to climb a ridge to reach them. Build these shores at the scale of the thing someone is trying to move. A passenger, a block of granite, a sack of grain and a winter net each need a different kind of street.
+On Marlbank you can look across a ditch and see the quilt you came for. Getting it onto a boat is another matter. On Verran you can stand within earshot of someone washing a coat and have to climb a ridge to reach them. Build these shores at the scale of the thing someone is trying to move. A passenger, a block of granite, a sack of grain and a winter net each need a different kind of street.
 
-![Chart of the Inner Sound. Keld lies northwest, Verran north-central, Orren southwest and Selwick across the eastern throat. The exceptional approaches lead south from Orren to Sere and from Selwick to Anset. Breakers mark the Outer Bar.](playable-atlas/maps/inner-sound.svg)
+![Chart of the Inner Sound. Keld lies northwest, Verran north-central, Marlbank southwest and Selwick across the eastern throat. The exceptional approaches lead south from Marlbank to Sere and from Selwick to Anset. Breakers mark the Outer Bar.](playable-atlas/maps/inner-sound.svg)
 
 ## Land ashore
 
@@ -10,7 +10,7 @@ Each plan follows the part of the island a player can reach. The local numbers r
 
 | Shore | What to look for from the boat | Route on foot or by skiff |
 | --- | --- | --- |
-| [Orren · The ferry basin](playable-atlas/orren.md) | A wooden heron's foot on the ferry bow, almost level with a stone stair. | Come down from Low Quay, measure the drop at Gauge Steps, choose a berth, follow Reedward's drain and ridge to South Cut. The uphill stair brings you home above the damaged ramp. [Landing shelf](playable-atlas/maps/gauge-steps.svg) · [Sluice gallery](playable-atlas/maps/south-cut.svg) |
+| [Marlbank · The ferry basin](playable-atlas/marlbank.md) | A wooden heron's foot on the ferry bow, almost level with a stone stair. | Come down from Low Quay, measure the drop at Gauge Steps, choose a berth, follow Reedward's drain and ridge to South Cut. The uphill stair brings you home above the damaged ramp. [Landing shelf](playable-atlas/maps/gauge-steps.svg) · [Sluice gallery](playable-atlas/maps/south-cut.svg) |
 | [Keld · The quarry road](playable-atlas/keld.md) | A kitchen shelf above the masthead and the tackle for swinging stone directly into a hold. | Take the bowl stair through the bend in the drag road. Climb past Old Kiln to North Face and enter the stopped line. The spare vent gives the return from the impression rack a second purpose. |
 | [Sere · Market Steps](playable-atlas/sere.md) | A handrail high enough to catch an oar. The next length is missing. | Send the skiff to the baker's sill or the fishwives' gutter. Both approaches serve the same steps. The loss of one ledge changes the walk back to the boat. |
 | [Verran · Harbor wards](playable-atlas/verran.md) | From the queue, the head of a sailor on the loaded north ferry passes below the hook. | Walk from the passenger steps to the hoist and Counting Hall. Hand-carry down from the North Granary. The only foot crossing between the deep berth and Washhouse Steps lies uphill. Ropewalk has its own working shore. |
@@ -33,7 +33,7 @@ Use the proposed 55–60° camera above the ground plane. Keep a fixed bearing t
 | Outer Sill | Fit the hook handle and cart brace within one short approach from the last safe shoulder. Space the five frame mouths one protected recess apart. | Read the next stroke without leaving cover. Both rescue points must be visible together before the player commits. |
 | Anset | Keep the short exposed ledge within a boat length of the skiff. | Look down past the gunwale and read a notch on the sounding rod against the surface. An uninterrupted strip of water separates the two foundations. |
 
-The consistent marks across all six shores are the useful ones. A dry stone edge casts a firm shadow where a boot can land. Submerged coping softens toward the color of water. Worked brass shines at grips and bearing faces. At a loaded collar, a dull glint travels along a fracture already present in the stone. Save the strongest moving contrast on a combat floor for the next place a tool, shell or piston will strike. On Orren the charge furrow shows where to step aside, and the rear hinge opens as the shell turns. At Selwick the advancing shadow and gauge tongue give the player a warning even with the sound muted.
+The consistent marks across all six shores are the useful ones. A dry stone edge casts a firm shadow where a boot can land. Submerged coping softens toward the color of water. Worked brass shines at grips and bearing faces. At a loaded collar, a dull glint travels along a fracture already present in the stone. Save the strongest moving contrast on a combat floor for the next place a tool, shell or piston will strike. On Marlbank the charge furrow shows where to step aside, and the rear hinge opens as the shell turns. At Selwick the advancing shadow and gauge tongue give the player a warning even with the sound muted.
 
 ## Crossing and coming back
 
@@ -41,8 +41,8 @@ The player has room to inspect a mark, walk both arms of a fork, help on the cur
 
 | Water | Available ground and change visible on arrival |
 | --- | --- |
-| Opening → first high | South Cut's side channel takes the load. Cross from Orren to Keld by maintenance boat. The first return through the quarry kitchen shows the effect of the stopped gallery line. |
-| Second high and following ebb | Arrive back above Orren's cart closure. Pass the bedding or the waiting door on the way to the shallow boat. Only this ebb exposes Sere's Market Steps during the campaign. Return through Orren. |
+| Opening → first high | South Cut's side channel takes the load. Cross from Marlbank to Keld by maintenance boat. The first return through the quarry kitchen shows the effect of the stopped gallery line. |
+| Second high and following ebb | Arrive back above Marlbank's cart closure. Pass the bedding or the waiting door on the way to the shallow boat. Only this ebb exposes Sere's Market Steps during the campaign. Return through Marlbank. |
 | Third high | Enter Verran on the staple passage. The powered hoist stops during the visit. Keep the loaded north ferry at the heavy berth and the small-boat steps in service. |
 | Fourth high | Walk the same Verran slope with grain moving by hand. The Ropewalk pin, the Washhouse stairs and the dry room are reachable from the ridge. Net Yard's first ground walk happens across the Sound. |
 | Fifth → sixth high | Arrive at Selwick with the service crew. Walk the yard before the last handover. At the sill, the fixed stair reaches the far station even if the bridge folds. |
@@ -50,7 +50,7 @@ The player has room to inspect a mark, walk both arms of a fork, help on the cur
 
 ## Under the routes
 
-![Works chart of the opening draw. Selwick's mill-driven jacks work a fitted trunk between the Orren donor shelf and Verran's receiving berths. Earlier donors, the two relief spurs and the pinned Ropewalk branch use distinct line styles.](playable-atlas/maps/sill-network.svg)
+![Works chart of the opening draw. Selwick's mill-driven jacks work a fitted trunk between the Marlbank donor shelf and Verran's receiving berths. Earlier donors, the two relief spurs and the pinned Ropewalk branch use distinct line styles.](playable-atlas/maps/sill-network.svg)
 
 At South Cut the player can follow the loaded collar until it enters rock. At Verran they can stand below the receiving berth, then walk over the boatbuilder's wall to the separate Washhouse head. At the Outer Sill, the watch can see both local returns before engaging a shared stroke. Each return resets on the jack's return stroke. If either shore leaves its fitting slack, both feeds close to new draws. The watch bleeds the held load down in stages. The gate gearing continues turning on its own drive.
 

@@ -81,7 +81,7 @@ try {
   const portraitBoxes = await boxes(['#joystick', '.skill-bar', '.player-panel', '.quest-tracker', '.map-cluster', '.pocket-panel']);
   for (const [name, box] of Object.entries(portraitBoxes)) assert.ok(fullyInViewport(box, { width: 390, height: 844 }), `${name} must fit the portrait viewport.`);
   results.portraitBoxes = portraitBoxes;
-  console.log('Mobile: loaded, entered Orren, and all primary HUD blocks fit 390×844.');
+  console.log('Mobile: loaded, entered Marlbank, and all primary HUD blocks fit 390×844.');
 
   const joystick = await page.locator('#joystick').boundingBox();
   const brace = await page.locator('#brace-button').boundingBox();
@@ -134,7 +134,7 @@ try {
   await page.locator('#modal-close').tap();
   await page.locator('#pause-button').tap();
   await capture('mobile-pause');
-  await page.getByRole('button', { name: 'Return to Orren' }).tap();
+  await page.getByRole('button', { name: 'Return to Marlbank' }).tap();
   results.checks.push('Touch journal, shore chart and pause/resume; simulation remained stopped while a panel was open.');
 
   await page.setViewportSize({ width: 844, height: 390 });

@@ -10,7 +10,7 @@ A map must explain *two* systems that share locations but should never be confus
 flowchart LR
   K["Keld (NW)<br/>high quarry, fitted stone"]
   V["Verran (N-central)<br/>protected grain port"]
-  O["Orren (SW)<br/>farms and ferries"]
+  O["Marlbank (SW)<br/>farms and ferries"]
   S["Selwick (E)<br/>stormwall and tideworks"]
   A["Anset (E-SE)<br/>submerged test shoal"]
   R["Sere (S)<br/>submerged inhabited donor"]
@@ -32,12 +32,12 @@ flowchart LR
 flowchart TD
   M["Selwick tide mills"] --> G["Storm gates"]
   M --> J["Outer Sill jacks"]
-  O["Orren shelf"] -->|donates ground| C["Fitted trunk"]
+  O["Marlbank shelf"] -->|donates ground| C["Fitted trunk"]
   J -->|drives transfer| C
   C -->|supports| V["Verran lower berths"]
 ```
 
-**Causal reading:** Anset was the initial publicly acknowledged cost. When Anset's capacity failed, a small authority moved the donor side to inhabited Sere while continuing to report Anset. Later it moved to Orren. The **load route requires physical undersea fittings**; this diagram is not a supernatural mind-to-mind flow. Keld supplies equipment but is not itself automatically a load donor.
+**Causal reading:** Anset was the initial publicly acknowledged cost. When Anset's capacity failed, a small authority moved the donor side to inhabited Sere while continuing to report Anset. Later it moved to Marlbank. The **load route requires physical undersea fittings**; this diagram is not a supernatural mind-to-mind flow. Keld supplies equipment but is not itself automatically a load donor.
 
 The diagram shows the working connections on the opening tide. For the two emergency settings, a fitter standing at the Outer Sill can trace the following routes.
 
@@ -56,10 +56,10 @@ The temporary hold buys six high waters. Tessa marks them from the first high wa
 
 | High water | Passage and constraint |
 | --- | --- |
-| First | The worker takes the maintenance passage from Orren to Keld. A Keld fitter can read the batch mark and make an impression while other hands begin their relief work. |
-| Second | Return to Orren to pick up Ada and the shallow boat for Sere. Only the exceptional ebb after this high water exposes the Market Steps. Ordinary ferries draw too much water to land there. |
-| Third | Come back through Orren and take the staple route to Verran with the shore tally. The hearing stops the lower hoist. The north ferry remains at the freight berth under load. Small boats still run. |
-| Fourth | The worker attends the Verran meetings. At Net Yard, Renn's crew makes a preliminary walk with occupiers. Keld sends collars by its existing freight routes and Verran passes the Selwick fittings on by service boat. |
+| First | The worker takes the maintenance passage from Marlbank to Keld. A Keld fitter can read the batch mark and make an impression while other hands begin their relief work. |
+| Second | Return to Marlbank to pick up Ada and the shallow boat for Sere. Only the exceptional ebb after this high water exposes the Market Steps. Ordinary ferries draw too much water to land there. |
+| Third | Come back through Marlbank and take the staple route to Verran with the shore tally. The hearing stops the lower hoist. The north ferry remains at the freight berth under load. Small boats still run. |
+| Fourth | The worker attends the Verran meetings. At Net Yard, Hesta's crew makes a preliminary walk with occupiers. Keld sends collars by its existing freight routes and Verran passes the Selwick fittings on by service boat. |
 | Fifth | Cross Verran to Selwick with the relief crews. The worker joins the Net Yard occupiers on the ground before the terms go to the Outer Sill. The watch has the remaining interval to unload the reserve. |
 | Sixth | Last safe high water of the South Cut hold. The crews must have the transition in hand at the Outer Sill. More time at Sere or another round trip for a reading would spend the same water. |
 
@@ -71,7 +71,7 @@ The [campaign](../02-narrative/campaign-spine.md) follows the boats and the fami
 2. Why did the first trial use Anset? There were no homes on the shoal, and the trial could secure a working harbor. The people who beached their boats there for repairs measured the settlement alongside the engineers. Selwick crews now lift their boats on timber cradles.
 3. If Sere is “lost,” why can people visit it? **Much is below ordinary high tide; a few built thresholds emerge at exceptional low ebb.** Lost = lost habitable ground and legal recognition, not magically inaccessible.
 4. If Keld's rock is high, why not use it as donor at Y-41? **Its major high beds were poorly connected and its quarry fittings vital to repairs.** Today's short relief spurs at Washhouse Steps and Net Yard postdate the Winter Allocation. Keld supplies the fitters and collars.
-5. If the sea is east, why is Orren southwest flooded? **The water level varies basin-wide; it is Orren's ground that fails**, plus storm surge through the east throat.
+5. If the sea is east, why is Marlbank southwest flooded? **The water level varies basin-wide; it is Marlbank's ground that fails**, plus storm surge through the east throat.
 6. If everything is on one graph, why not simply disconnect a line? **Existing receivers lose support and loaded collars may release dangerous stored strain.** Safe phased operations are the Act III challenge.
 
 **As the world map takes shape**, establish believable distances, terrain height, drainage, tides, ferry passages, settlement footprints and the routes of the fitted strain network. These details should strengthen the scenes instead of becoming another approval exercise.

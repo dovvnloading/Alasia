@@ -8,7 +8,7 @@ At the freight landing you can see the underside of a kitchen shelf. On the way 
 
 For a first graybox, allow two loaded sleds to pass on the outside bend and two people with bowls to pass on the kitchen stair. At the gallery mouth, narrow to one sled between posts. Beyond the mouth, leave one universal evade of clear stone beside each active floor seam. These changes in width should be felt before the lighting changes.
 
-The first-high-water visit runs **1 → 2 → 3 → 4 → 5**, with **6** available off the gallery. Come back past the same kitchen to board for Orren. The plan cuts away the top of the gallery. Its roof is solid ground when seen from the bench above.
+The first-high-water visit runs **1 → 2 → 3 → 4 → 5**, with **6** available off the gallery. Come back past the same kitchen to board for Marlbank. The plan cuts away the top of the gallery. Its roof is solid ground when seen from the bench above.
 
 ## 1 · Freight landing
 

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#252824">
-  <meta name="description" content="Alasia: Lost Isles. Explore Orren’s weathered shore in an original, playable voxel action RPG.">
-  <title>Alasia · Lost Isles</title>
+  <meta name="description" content="Alasia: The Fourth Bell. Explore Marlbank’s weathered shore in an original, playable voxel action RPG.">
+  <title>Alasia · The Fourth Bell</title>
   <link rel="icon" href="./game/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./game/style.css">
   <link rel="stylesheet" href="./game/responsive.css">
@@ -29,28 +29,28 @@
     <symbol id="i-fittings" viewBox="0 0 24 24"><path d="m7 3 5 3-5 3-5-3 5-3Zm-5 3v8l5 3 5-3V6m-5 3v8m10-7 5 3-5 3-5-3 5-3Zm-5 3v6l5 3 5-3v-6m-5 3v6"/></symbol>
   </defs></svg>
   <main id="app" class="mode-menu">
-    <canvas id="world-canvas" aria-label="Orren, a three dimensional coastal world. Move with W A S D or arrow keys. E to interact. J to strike. Space to dodge." tabindex="0"></canvas>
+    <canvas id="world-canvas" aria-label="Marlbank, a three dimensional coastal world. Move with W A S D or arrow keys. E to interact. J to strike. Space to dodge." tabindex="0"></canvas>
     <div class="vignette" aria-hidden="true"></div>
-    <div id="loading" class="loading-screen"><svg class="loading-mark"><use href="#i-mark"/></svg><div class="eyebrow">ALASIA · LOST ISLES</div><h2>Making landfall</h2><div class="loading-track"><i></i></div><p id="loading-message">Preparing the low shore…</p></div>
+    <div id="loading" class="loading-screen"><svg class="loading-mark"><use href="#i-mark"/></svg><div class="eyebrow">ALASIA · THE FOURTH BELL</div><h2>Making landfall</h2><div class="loading-track"><i></i></div><p id="loading-message">Preparing the low shore…</p></div>
     <section id="title-screen" aria-label="Main menu">
       <div class="title-shade"></div>
-      <div class="edition"><span class="status-dot"></span> THE ORREN CHAPTER <span class="edition-rule"></span> PLAYABLE PROTOTYPE</div>
+      <div class="edition"><span class="status-dot"></span> THE MARLBANK CHAPTER <span class="edition-rule"></span> PLAYABLE PROTOTYPE</div>
       <div class="title-content">
-        <div class="wordmark"><svg><use href="#i-mark"/></svg><div><h1>ALASIA</h1><span>LOST ISLES</span></div></div>
+        <div class="wordmark"><svg><use href="#i-mark"/></svg><div><h1>ALASIA</h1><span>THE FOURTH BELL</span></div></div>
         <div class="chapter-kicker"><span>01</span> A SHORE UNDER STRAIN</div>
         <h2>The sea takes.<br>We hold.</h2>
-        <p class="intro-copy">Below the tide marks, Orren is coming apart.<br>Take up your tools. Keep one more shore standing.</p>
+        <p class="intro-copy">Below the tide marks, Marlbank is coming apart.<br>Take up your tools. Keep one more shore standing.</p>
         <div class="start-actions">
-          <button id="play-button" class="primary-button" disabled><span>Enter Orren</span><svg><use href="#i-arrow"/></svg></button>
+          <button id="play-button" class="primary-button" disabled><span>Enter Marlbank</span><svg><use href="#i-arrow"/></svg></button>
           <button id="continue-button" class="text-button" hidden>Continue your journey <span>→</span></button>
         </div>
         <div class="menu-links"><button id="menu-settings">Settings</button><span>·</span><button id="menu-controls">How to play</button><span>·</span><button id="menu-credits">About this chapter</button></div>
       </div>
-      <div class="title-location"><span class="coordinate">ORREN / INNER SOUND</span><span class="location-line"></span><span>Low Quay</span><small>Low water. A little time left.</small></div>
+      <div class="title-location"><span class="coordinate">MARLBANK / INNER SOUND</span><span class="location-line"></span><span>Low Quay</span><small>Low water. A little time left.</small></div>
       <footer class="title-footer"><span>AN ORIGINAL VOXEL WORLD</span><span>HEADPHONES RECOMMENDED <span class="footer-sep">/</span> SAVED ON THIS DEVICE</span><span>BUILD 0.2</span></footer>
     </section>
     <div id="hud" hidden>
-      <section class="area-label"><span class="area-number">01</span><div><span id="area-subtitle" class="eyebrow">ORREN · INNER SOUND</span><h2 id="area-name">Low Quay</h2></div></section>
+      <section class="area-label"><span class="area-number">01</span><div><span id="area-subtitle" class="eyebrow">MARLBANK · INNER SOUND</span><h2 id="area-name">Low Quay</h2></div></section>
       <section id="quest-tracker" class="quest-tracker"><div class="quest-heading"><span class="quest-diamond"></span><span id="quest-kicker">HOLD THE QUAY</span><span id="quest-count">01 / 05</span></div><h3 id="quest-title">Find Siv by the landing</h3><p id="quest-detail">The shore crew needs another pair of hands.</p></section>
       <div class="compass" aria-hidden="true"><span>W</span><i></i><span id="compass-label">N</span><i></i><span>E</span></div>
       <aside class="map-cluster"><button id="mini-map-button" class="mini-map-button" aria-label="Open the shore chart"><canvas id="mini-map" width="320" height="320"></canvas><span class="north-mark">N</span><span class="map-open"><kbd>M</kbd> Shore chart</span></button><div class="tide-label"><span class="tide-dot"></span> LOW WATER <span>↓</span></div><div class="utility-buttons"><button id="journal-button" class="icon-button" aria-label="Open field journal" title="Field journal (Tab)"><svg><use href="#i-book"/></svg></button><button id="audio-button" class="icon-button" aria-label="Mute audio" title="Toggle audio"><svg><use href="#i-sound"/></svg></button><button id="fullscreen-button" class="icon-button" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#i-full"/></svg></button><button id="pause-button" class="icon-button" aria-label="Pause game" title="Pause (Esc)"><svg><use href="#i-settings"/></svg></button></div></aside>
@@ -64,11 +64,11 @@
       <div id="touch-controls"><div id="joystick" aria-label="Movement joystick"><div id="joystick-knob"></div></div></div>
     </div>
     <div id="toast-stack" aria-live="polite"></div>
-    <div id="area-announcement" aria-hidden="true"><span>ORREN</span><h2>Low Quay</h2><i></i></div>
+    <div id="area-announcement" aria-hidden="true"><span>MARLBANK</span><h2>Low Quay</h2><i></i></div>
     <div id="hit-flash" aria-hidden="true"></div>
     <section id="dialogue" class="dialogue" role="dialog" aria-modal="true" aria-labelledby="dialogue-name" hidden><div class="dialogue-header"><span id="dialogue-role" class="eyebrow">THE LOW SHORE</span><button id="dialogue-close" class="icon-button" aria-label="Close conversation"><svg><use href="#i-cross"/></svg></button></div><h2 id="dialogue-name">Siv</h2><p id="dialogue-text"></p><div id="dialogue-actions"></div><div class="dialogue-hint">THE SHORE REMEMBERS WHAT YOU DO</div></section>
-    <div id="modal-backdrop" hidden><section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"><div class="modal-top"><span id="modal-eyebrow" class="eyebrow">ALASIA · LOST ISLES</span><button id="modal-close" class="icon-button" aria-label="Close panel"><svg><use href="#i-cross"/></svg></button></div><h2 id="modal-title">Field journal</h2><div id="modal-content"></div></section></div>
-    <noscript><div class="no-script"><h1>Alasia · Lost Isles</h1><p>This playable 3D world needs JavaScript. Enable it, then reload this page.</p></div></noscript>
+    <div id="modal-backdrop" hidden><section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1"><div class="modal-top"><span id="modal-eyebrow" class="eyebrow">ALASIA · THE FOURTH BELL</span><button id="modal-close" class="icon-button" aria-label="Close panel"><svg><use href="#i-cross"/></svg></button></div><h2 id="modal-title">Field journal</h2><div id="modal-content"></div></section></div>
+    <noscript><div class="no-script"><h1>Alasia · The Fourth Bell</h1><p>This playable 3D world needs JavaScript. Enable it, then reload this page.</p></div></noscript>
   </main>
   <script type="module">import('./game/main.js').catch(error => { console.error(error); document.getElementById('loading-message').textContent='The shore could not load. Reload the page, or try a browser with WebGL 2 enabled.'; document.querySelector('.loading-track').hidden=true; });</script>
 </body>

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import { VoxelSculpt } from './characters.js';
 
-// Orren's territorial shore fauna. The two high ridges over its foreplate
+// Marlbank's territorial shore fauna. The two high ridges over its foreplate
 // resemble the straps of a ferry bridle. Heavy in front, flexible behind.
 const templates = new Map();
 const P = {

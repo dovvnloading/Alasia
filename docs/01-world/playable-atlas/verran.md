@@ -10,7 +10,7 @@ Verran's skyline is a row of grain doors at different heights. Approach by boat 
 | --- | --- |
 | Third high | Arrive at **1**, pass the loaded ferry at **2**, go in by the loading door at **3**. Leave by that door, then follow the grain from **4** down to **8**. |
 | Fourth high | Join Kit on the stair at **8**. From the ridge crossing **5**, walk out to the Ropewalk **7** and bring the revised boundary back. Descend the opposite stair from **5** to see the Washhouse footprint at **6**. |
-| Fifth high and return | Take the shallow service landing at **1** for Selwick. On coming back, climb to **6**'s upper landing under Shared Settlement, or carry a sack from **1** to the ration measure at **8** under Phased Trunk Release. The same small-boat steps serve the passage home to Orren. |
+| Fifth high and return | Take the shallow service landing at **1** for Selwick. On coming back, climb to **6**'s upper landing under Shared Settlement, or carry a sack from **1** to the ration measure at **8** under Phased Trunk Release. The same small-boat steps serve the passage home to Marlbank. |
 
 ## 1 · Lower Dock Steps
 

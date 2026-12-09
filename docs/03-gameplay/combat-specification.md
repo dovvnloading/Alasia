@@ -65,7 +65,7 @@ These are **prototype ranges**, not dates or requirements to ship a particular n
 
 **Exploration beat:** sparse environmental danger, small fights, optional signs of earlier labor and disaster. **Engagement beat:** dense groups and fast class loop. **Decision beat:** a new shape or enemy telegraph that changes strategy. **Pressure beat:** escalating hazard or formation under a known rule. **Release beat:** room to inspect tangible aftermath and collect meaningful loot.
 
-A combat room should teach one interaction before combining it with another. For the opening Orren district, introduction order: **movement and basic strike → dodge from broad directional threat → class resource loop → first terrain affordance → mixed formation → South Cut cyclic hazard**. Story dialogue does not interrupt while the player is resolving a dangerous active encounter.
+A combat room should teach one interaction before combining it with another. For the opening Marlbank district, introduction order: **movement and basic strike → dodge from broad directional threat → class resource loop → first terrain affordance → mixed formation → South Cut cyclic hazard**. Story dialogue does not interrupt while the player is resolving a dangerous active encounter.
 
 ## 7. Readability and screen-space budget
 

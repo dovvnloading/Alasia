@@ -2,7 +2,7 @@
 
 **ID:** GOV-002 · **Status:** WORKING · **Version:** 0.1
 
-All names here except **Alasia: Lost Isles** are provisional. One spelling per concept across narrative, UI, concept art and code. Prefer ordinary speech over ornamental fantasy epithets.
+All names here except **Alasia: The Fourth Bell** are provisional. One spelling per concept across narrative, UI, concept art and code. Prefer ordinary speech over ornamental fantasy epithets.
 
 ## World and physical terms
 
@@ -29,7 +29,7 @@ All names here except **Alasia: Lost Isles** are provisional. One spelling per c
 | --- | --- | --- |
 | **Verran** | Northern ridge city; main port, grain stores, Board of Sills | Receives protected lift and has the power to conceal its donors |
 | **Keld** | Northwest high quarry island; source of fitted seamglass and stonework | Supplies the material and labor; extracts at a cost |
-| **Orren** | Southwest low alluvial island; market farms, ferries, first crisis | The next living donor and slice setting |
+| **Marlbank** | Southwest low alluvial island; market farms, ferries, first crisis | The next living donor and slice setting |
 | **Selwick** | Eastern barrier island; exposed stormwall, gateway and main trunk controls | Controls outer surge and routing; climax needs its engineering |
 | **Anset** | Former Selwick boat-careening beach and test shoal, usually underwater | First publicly acknowledged donor |
 | **Sere** | Former inhabited southern low isle, concealed after settlement | The human cost of the original transfer |
@@ -41,12 +41,12 @@ All names here except **Alasia: Lost Isles** are provisional. One spelling per c
 | --- | --- |
 | **Board of Sills** | Allocates the network's lift and bears political responsibility |
 | **Office of Soundings** | Publishes charts, keeps gauges and verifies work orders |
-| **Orren Boat League** | Collective of ferries, pilots, freight and evacuation crews |
+| **Marlbank Boat League** | Collective of ferries, pilots, freight and evacuation crews |
 | **Keld Stonewrights** | Quarry workers, seamglass fitters and maintenance specialists |
 | **Iven Marr** | Office of Soundings chief surveyor; keeper of withheld measurements |
-| **Tessa Rul** | Orren Boat League captain; evacuation organizer |
+| **Tessa Rul** | Marlbank Boat League captain; evacuation organizer |
 | **Ada Sen** | Claims registrar and Sere survivor; carrier of documentary testimony |
-| **Eran Velt** | Board chair; author of the Winter Allocation and defender of its logic |
+| **Ostel Velt** | Board chair; author of the Winter Allocation and defender of its logic |
 
 ## Profession verbs
 
@@ -58,4 +58,4 @@ All names here except **Alasia: Lost Isles** are provisional. One spelling per c
 
 ## Naming constraints
 
-No arbitrary apostrophes; no “Shadow/Death/Blood/Eternal + noun” conventions; no title that claims an ancient cosmic order when an ordinary trade, place or job can carry the history. New names must survive out-loud reading, uniqueness review, consistency with local speech, and an etymology/usage explanation. Preserve a map of alias names if historical records call a place something different.
+No arbitrary apostrophes; no “Shadow/Death/Blood/Eternal + noun” conventions; no title that claims an ancient cosmic order when an ordinary trade, place or job can carry the history. New names must survive out-loud reading, consistency with local speech, and an etymology/usage explanation. Check each new character, location, institution, creature, boss, ability, and named item against canonical game names (including Path of Exile and Diablo III/IV) before approval. A generic shared word is not a collision; avoid distinctive exact names or close names with the same role. Record review scope and decisions; a targeted search is not trademark clearance. Preserve a map of alias names if historical records call a place something different.

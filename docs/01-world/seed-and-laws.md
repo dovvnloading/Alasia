@@ -10,7 +10,7 @@ Early engineers used the phenomenon to correct a wall settling on one side of a 
 
 Anset, a mostly uninhabited low shoal, was the first publicly accepted donor. In a winter emergency forty-one years before the campaign, authorities deliberately redirected the donor side to **inhabited Sere** to keep Verran's grain harbor usable. Sere's lower ground sank faster than its people could evacuate. The records of the donor choice were concealed, and the official account called Sere's loss an exceptional storm disaster. The people affected were never universally deceived; their testimony was discounted.
 
-With Anset exhausted and Sere unable to bear more, the Board opened the **Orren** route seven years ago. At the opening tide Renn's warning about wear on the reserve jack is already on Eran's desk. He orders one extra loaded stroke to keep Verran's berth usable while a grain lighter unloads. A collar gives at South Cut and the landing at Low Quay settles. The reserve comes back only halfway onto its seat. Each regular pulse now bears on its worn return. When the fifth-high-water watch tries to unload it for handover, the return jams.
+With Anset exhausted and Sere unable to bear more, the Board opened the **Marlbank** route seven years ago. At the opening tide Hesta's warning about wear on the reserve jack is already on Ostel's desk. He orders one extra loaded stroke to keep Verran's berth usable while a grain lighter unloads. A collar gives at South Cut and the landing at Low Quay settles. The reserve comes back only halfway onto its seat. Each regular pulse now bears on its worn return. When the fifth-high-water watch tries to unload it for handover, the return jams.
 
 ## 2. Rule set — these cannot be hand-waved
 
@@ -24,9 +24,9 @@ With Anset exhausted and Sere unable to bear more, the Board opened the **Orren*
 
 **R-05 — Change is not free in either direction.** Turning a sill off does not instantly undo decades of settlement. It removes active protection against continuing subsidence and the next tide, so a receiving lower harbor can become unusable over a managed series of cycles. A sudden interruption may drop locally supported footings or throw stored strain into workers; it does **not** drop a whole island in one magical instant. Restoration of a former donor's land requires earthworks and time, not a one-scene purification.
 
-At Selwick the masonry wall breaks the surge. Its gates can still turn on their own tide-driven gearing after crews unload the Verran trunk. At a safe stroke boundary Renn closes the donor feeds. Subsequent cycles bleed off the strain already held in the jacks and trunk without taking any new draw. She needs people on both sets of controls while that load comes off beside the gate works. Once the lift ends, Verran loses its low berths over successive tides.
+At Selwick the masonry wall breaks the surge. Its gates can still turn on their own tide-driven gearing after crews unload the Verran trunk. At a safe stroke boundary Hesta closes the donor feeds. Subsequent cycles bleed off the strain already held in the jacks and trunk without taking any new draw. She needs people on both sets of controls while that load comes off beside the gate works. Once the lift ends, Verran loses its low berths over successive tides.
 
-**R-06 — There is no perfect secrecy.** Gauges, stone marks, floods and work orders reveal what has happened. Eran Velt and the Board can alter **public registries**, survey access and the language of culpability; they cannot remove memory from people or erase geological evidence. Civilian witnesses disagree on motives, not on whether they once had homes.
+**R-06 — There is no perfect secrecy.** Gauges, stone marks, floods and work orders reveal what has happened. Ostel Velt and the Board can alter **public registries**, survey access and the language of culpability; they cannot remove memory from people or erase geological evidence. Civilian witnesses disagree on motives, not on whether they once had homes.
 
 **R-07 — Biological effects are material.** Animals sense repeated pulses; some shelter in energized fractures. Chalk colonies feed on minerals and are mechanically stimulated by cycling strain. Injured workers may remain entangled in faulty harnesses. They are not demon-possessed and there is no universal necromantic plague.
 
@@ -70,7 +70,7 @@ Enemy taxonomy and ethical handling: [enemies, loot and progression](../03-gamep
 
 **Why doesn't the player smash every machine?** Emergency shutdown causes abrupt support loss at gates, bridges and grain docks; drowning can accelerate. The player first attempts containment, then develops an informed allocation alternative. The ending is not a giant red button.
 
-**Why do people still live here?** Keld's high stone is secure; the Sound supplies sheltered fishing and trade; Orren feeds the city; local ancestry and property matter; travel to an unknown coast is dangerous and expensive. Residents organize, rather than waiting to be rescued by a hero.
+**Why do people still live here?** Keld's high stone is secure; the Sound supplies sheltered fishing and trade; Marlbank feeds the city; local ancestry and property matter; travel to an unknown coast is dangerous and expensive. Residents organize, rather than waiting to be rescued by a hero.
 
 **Why can one hero matter?** Their profession permits work in collapsing cuts before armies, officials and crowds can safely enter. They uncover specific evidence, protect corridors and operate equipment. They cannot personally evacuate thousands or rebuild the shelf. **Other people do indispensable work.**
 
@@ -81,11 +81,11 @@ Enemy taxonomy and ethical handling: [enemies, loot and progression](../03-gamep
 - A donor island is **never** a mana battery that can be reused after its rock is exhausted.
 - Published maps can omit Sere; a sailor or survivor can still know it existed.
 - No class teleports, rewinds events, raises the dead, summons armies or generates limitless lift.
-- The opening drop follows Eran's extra loaded stroke on the existing Orren route. The damaged collar, the station record and the bedrock gauge let the worker reconstruct it.
+- The opening drop follows Ostel's extra loaded stroke on the existing Marlbank route. The damaged collar, the station record and the bedrock gauge let the worker reconstruct it.
 - The climax must show why both continuing and stopping the existing allocation can harm people.
 - Sere's dead and displaced are not just quest tokens; their property, records and unresolved claims matter.
 - A critical world event must be witnessed or inferred in gameplay, not deposited only in a codex.
 
 ## 8. Physical details to discover while designing
 
-Field tools need a visually understandable source of stored force; the art and mechanics should make the exchange visible without a physics lecture. Exact tide amplitudes, levels and collar geometry can be settled while drawing Orren and the connected Sound. Seamglass is scarce, and its deposits are not assumed to regrow. Avoid inventing impressive numbers that do not help the world feel real.
+Field tools need a visually understandable source of stored force; the art and mechanics should make the exchange visible without a physics lecture. Exact tide amplitudes, levels and collar geometry can be settled while drawing Marlbank and the connected Sound. Seamglass is scarce, and its deposits are not assumed to regrow. Avoid inventing impressive numbers that do not help the world feel real.

@@ -10,7 +10,7 @@ This plot keeps the six positions and foot connections of the [playable browser 
 
 ## 1 · Skiff approach
 
-Orren lies to the north. The pilot comes round the west side of the drowned street to approach the rail along its length. The last strokes bring the sound of oars close against stone, then just a shoe and a thump against the gunwale as the player steps ashore. Keep the boat low enough in frame that Ada and the rail remain visible beyond its bow. The length of stone behind the player dips back into the Sound after the pilot goes round. Departure will be from her chosen berth.
+Marlbank lies to the north. The pilot comes round the west side of the drowned street to approach the rail along its length. The last strokes bring the sound of oars close against stone, then just a shoe and a thump against the gunwale as the player steps ashore. Keep the boat low enough in frame that Ada and the rail remain visible beyond its bow. The length of stone behind the player dips back into the Sound after the pilot goes round. Departure will be from her chosen berth.
 
 ## 2 · Broken rail
 
@@ -39,6 +39,6 @@ When the west lip falls, hold the view wide enough to see the severed path and w
 | Baker’s sill | The pilot secures the handline from **2** to **3**. Walk round the oven to **5**. | The skiff drops back to the last post. Descend **5 → 4 → 2** to board. |
 | Fishwives’ gutter | From **2**, carry a handline round **3** or turn the loose stone and guide Ada through **4**. Either approach reaches **5**. | The skiff holds the notch below **4**. Descend **5 → 4** to board. |
 
-Footsteps on the high course should sound hollow and distinct. The lower stones carry a close suck of water even after the chalk goes quiet. At departure the pilot holds off for a moment and the last dry corner of the oven goes under. There is no ordinary-tide walking return. The skiff goes back through [Orren](./orren.md) for the third-high crossing to Verran. Reading the chart or inspecting a memory spends no wash.
+Footsteps on the high course should sound hollow and distinct. The lower stones carry a close suck of water even after the chalk goes quiet. At departure the pilot holds off for a moment and the last dry corner of the oven goes under. There is no ordinary-tide walking return. The skiff goes back through [Marlbank](./marlbank.md) for the third-high crossing to Verran. Reading the chart or inspecting a memory spends no wash.
 
 [Market Steps movement and tide states](../../../studies/market-scene.js) · [The return trip](../../02-narrative/writing-and-quest-standards.md#sere--the-return-trip) · [Inner Sound atlas](../playable-world-atlas.md)

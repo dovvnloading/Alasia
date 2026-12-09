@@ -1,5 +1,5 @@
 /**
- * Alasia: Lost Isles — deterministic rules for the Orren field prototype.
+ * Alasia: The Fourth Bell — deterministic rules for the Marlbank field prototype.
  * No DOM, renderer, clock, storage or network dependencies belong in this file.
  */
 
@@ -89,7 +89,7 @@ export function interact(id, progress, context = {}) {
     }
     if (progress.completed) {
       return reply('Siv', 'A quiet landing',
-        'There. Hear that? Just rope against the post.\n\nI’d forgotten what this place sounded like when the stone wasn’t moving. Stay a while, if you like.', 'Stay on Orren');
+        'There. Hear that? Just rope against the post.\n\nI’d forgotten what this place sounded like when the stone wasn’t moving. Stay a while, if you like.', 'Stay on Marlbank');
     }
     if (progress.sluiceRepaired) {
       progress.completed = true;
@@ -118,7 +118,7 @@ export function interact(id, progress, context = {}) {
     const changed = !progress.gaugeRead;
     progress.gaugeRead = true;
     return reply('Field observation', 'One course lower',
-      'The survey cut continues from the bedrock post to the stair cheek. Yesterday they met. Today the stair has fallen a full stone course.\n\nThe tide has not risen. Orren has settled.\n\nThe return collar at South Cut is taking a load this shore was never meant to carry.',
+      'The survey cut continues from the bedrock post to the stair cheek. Yesterday they met. Today the stair has fallen a full stone course.\n\nThe tide has not risen. Marlbank has settled.\n\nThe return collar at South Cut is taking a load this shore was never meant to carry.',
       'Record the measurement', { changed, toast: changed ? 'Observation recorded · The shore has dropped' : '' });
   }
 
@@ -168,7 +168,7 @@ export function interact(id, progress, context = {}) {
       'Back to the shore', { changed: true, toast: changed ? 'Rested · Health and dressings restored' : 'Safe point · Low Quay' });
   }
 
-  return reply('Orren', 'Along the shore', 'Salt has worked into every joint. Someone has been here before you, keeping it together.');
+  return reply('Marlbank', 'Along the shore', 'Salt has worked into every joint. Someone has been here before you, keeping it together.');
 }
 
 /** Register each defeated actor exactly once. A fitting can be awarded directly or dropped for interaction. */
@@ -182,7 +182,7 @@ export function recordDefeat(progress, id, { boss = false, fitting = false } = {
 
 export function serializeProgress(progress) {
   const safe = loadProgress(progress);
-  if (!safe) throw new TypeError('Cannot save invalid Orren progress.');
+  if (!safe) throw new TypeError('Cannot save invalid Marlbank progress.');
   return JSON.stringify(safe);
 }
 
@@ -207,7 +207,8 @@ export function loadProgress(raw) {
     for (const key of ['enemiesDefeated', 'collected']) {
       const values = input[key] ?? [];
       if (!Array.isArray(values) || values.length > 2048 || values.some(value => typeof value !== 'string' || value.length > 160)) return null;
-      result[key] = [...new Set(values)];
+      // Keep saves created before the island rename compatible with the same actors and pickups.
+      result[key] = [...new Set(values.map(value => value.replace(/^(enemy:)?orren-(\d+)$/, '$1marlbank-$2')))];
     }
     if (input.checkpoint !== undefined) {
       if (!input.checkpoint || !finite(input.checkpoint.x) || !finite(input.checkpoint.z)) return null;

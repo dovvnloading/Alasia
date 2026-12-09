@@ -48,7 +48,7 @@ const browser = await playwright.chromium.launch({ headless: true, executablePat
 const failures = [];
 const results = { startedAt: new Date().toISOString(), browserVersion: browser.version(), checks: [], screenshots: [] };
 const settings = { quality: 'balanced', audio: false, reducedMotion: true, largeUI: false };
-const SAVE_KEY = 'alasia.orren.v1';
+const SAVE_KEY = 'alasia.marlbank.v1';
 const SETTINGS_KEY = 'alasia.settings.v1';
 const URL = `http://127.0.0.1:${port}/?debug=1`;
 let currentPage;

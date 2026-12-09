@@ -1,8 +1,8 @@
-# Orren playable prototype
+# Marlbank playable prototype
 
 ## Scope
 
-The root application is a short, single-player 3D field mission on Orren. It follows a Shorer from Low Quay to Gauge Steps and South Cut, then back to the ferry crew. Its complete progression is: speak to Siv, record the gauge displacement, find three iron fittings, defeat the loaded keeper, repair the sluice, and return to Siv.
+The root application is a short, single-player 3D field mission on Marlbank. It follows a Shorer from Low Quay to Gauge Steps and South Cut, then back to the ferry crew. Its complete progression is: speak to Siv, record the gauge displacement, find three iron fittings, defeat the loaded keeper, repair the sluice, and return to Siv.
 
 This prototype establishes movement, combat, interaction, authored voxel environments, character animation, the interface and browser delivery. It does not implement the entire Fourth Bell campaign, other islands, multiplayer, a general terrain-building system, or the Sounder and Linewright professions. The earlier Market Steps study remains separate and is included in the static site.
 
@@ -12,7 +12,7 @@ This prototype establishes movement, combat, interaction, authored voxel environ
 | --- | --- |
 | `index.html` | Accessible DOM shell, loading/menu presentation, HUD, dialogue and panel containers. All application paths are relative. |
 | `game/main.js` | Rendering setup, player input, simulation integration, cameras, UI, interactions and browser lifecycle. |
-| `game/world.js` | Orren layout, ground height, walkable areas, collisions, interaction locations, encounter locations and environmental animation. |
+| `game/world.js` | Marlbank layout, ground height, walkable areas, collisions, interaction locations, encounter locations and environmental animation. |
 | `game/world-art.js` | Reusable procedural geometry for masonry, timber, shoreline props and other environment details. |
 | `game/characters.js` | Original voxel character construction, articulated parts and character animation. |
 | `game/bridleshell.js` | Articulated six-legged shore creature, including shell ridges, feelers and exposed rear hinge. |

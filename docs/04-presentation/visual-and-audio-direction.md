@@ -28,7 +28,7 @@
 | Cold wet masonry | #475159 / #657071 | Readable floor facets and worn architecture |
 | Salt / chalk | #CAD3CF | Survey marks, seamglass fracture lines, cold exposed material |
 | Aged brass | #A98755 | Mechanisms, story interactables, important civic tools |
-| Weathered reed / wax | #6F725A / #766959 | Orren agriculture and repaired clothing |
+| Weathered reed / wax | #6F725A / #766959 | Marlbank agriculture and repaired clothing |
 | Hazard coral | #D46A57 | Limited, high-visibility hostile attack cues; never ambient decorative lighting |
 | Controlled warm light | #D7AA72 | Human occupation, fire, windows, respite and dialogue |
 
@@ -36,7 +36,7 @@
 
 ## 4. Place-specific visual grammar
 
-**Orren — the repaired low shore**
+**Marlbank — the repaired low shore**
 - Low horizontal clay/reed fields cut by darker channels; few tall landmarks.
 - Quay posts patched with mismatched stone feet, rope stains, flood-marked plaster and reed bundles caught at higher levels.
 - Roofs of waxed wood, straw and terracotta fragments over stone; irregular repetition is functional repair, not random “ruin noise.”
@@ -79,7 +79,7 @@ Class silhouette identifiers must read on black material in **0.3-second thumbna
 
 ## 6. Visual storytelling shots (concept briefs, not commissioned art yet)
 
-[Four scenes from the Inner Sound](four-scenes-from-the-inner-sound.md) pairs generated concept paintings of Orren, Keld, Sere and Selwick with notes on framing, light and what the player needs to see.
+[Four scenes from the Inner Sound](four-scenes-from-the-inner-sound.md) pairs generated concept paintings of Marlbank, Keld, Sere and Selwick with notes on framing, light and what the player needs to see.
 
 **Keyframe K1 — Gauge Steps.** A cut runs across the stair cheek and the adjoining bedrock post. The cut on the stair has dropped a course. Frame the join from the gangplank so a passenger reaching for the worker’s elbow crosses the gap in the same shot. Tessa looks from the passenger’s foot to the boat, judging whether she can take the next person.
 

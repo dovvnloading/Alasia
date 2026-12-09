@@ -6,7 +6,7 @@ import {
   createEnemy, advanceEnemy, attackHits, damageForAttack,
 } from '../game/systems.js';
 
-test('Orren can be completed through the intended work sequence and survives a reload', () => {
+test('Marlbank can be completed through the intended work sequence and survives a reload', () => {
   const progress = createProgress();
   assert.equal(objectives(progress).target, 'siv');
   assert.equal(interact('siv', progress).changed, true);
@@ -164,4 +164,16 @@ test('resting at the ferry is blocked by danger and restores resources at a safe
   assert.equal(progress.health, 100);
   assert.equal(progress.flasks, 3);
   assert.deepEqual(progress.checkpoint, { x: -8, z: 14 });
+});
+
+
+test('pre-rename saves migrate defeated actors and collected fittings without duplication', () => {
+  const prior = { ...createProgress(), fittings: 1, enemiesDefeated: ['orren-2', 'marlbank-2'], collected: ['enemy:orren-2', 'enemy:marlbank-2'] };
+  const restored = loadProgress(JSON.stringify(prior));
+  assert.deepEqual(restored.enemiesDefeated, ['marlbank-2']);
+  assert.deepEqual(restored.collected, ['enemy:marlbank-2']);
+  assert.equal(restored.fittings, 1);
+  assert.equal(recordDefeat(restored, 'marlbank-2', { fitting: true }), false);
+  assert.equal(restored.fittings, 1);
+  assert.deepEqual(loadProgress(serializeProgress(restored)), restored);
 });
