@@ -8,7 +8,8 @@
  *     node tests/browser-journey.mjs
  */
 import assert from 'node:assert/strict';
-import { attackHits } from '../game/systems.js';
+import { attackHits, createProgress, recordDefeat, interact, serializeProgress } from '../game/systems.js';
+import { collectEquipmentDrop } from '../game/equipment.js';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -49,6 +50,7 @@ const browser = await playwright.chromium.launch({ headless: true, executablePat
 const failures = [];
 const results = { startedAt: new Date().toISOString(), browserVersion: browser.version(), checks: [], screenshots: [] };
 const settings = { quality: 'balanced', audio: false, reducedMotion: true, largeUI: false };
+const equipmentSmoke=process.argv.includes('--equipment-smoke');
 const SAVE_KEY = 'alasia.marlbank.v1';
 const SETTINGS_KEY = 'alasia.settings.v1';
 const URL = `http://127.0.0.1:${port}/?debug=1`;
@@ -130,6 +132,9 @@ async function moveTo(page, x, z, { tolerance = .65, fighting = false } = {}) {
 async function interactWith(page, id) {
   await keys(page, []);
   await waitSimulation(page, .1);
+  for(let i=0;i<6&&(await snapshot(page)).interaction?.kind==='equipment';i++){
+    await page.keyboard.press('e');await waitSimulation(page,.1);
+  }
   await page.keyboard.press('e');
   await page.locator('#dialogue').waitFor({ state: 'visible', timeout: 10_000 });
   console.log(`Interaction: ${id} · ${await page.locator('#dialogue-role').innerText()}`);
@@ -182,10 +187,83 @@ async function fightNearby(page,{range=12.5,firstCapture=false}={}){
   await keys(page,[]);throw new Error('Combat did not resolve within the acceptance budget.');
 }
 
+// This short regression uses an isolated, ordinary save fixture. No combat or
+// debug mutation shortcuts: all pickup, fitting and reload operations use real input.
+async function checkEquipmentBrowser(page) {
+  await ready(page);
+  await page.locator('#continue-button').click();
+  await page.locator('#interaction-label').filter({hasText:'Recover equipment'}).waitFor();
+  assert.equal((await snapshot(page)).salvage.length,2);
+  await page.keyboard.press('Tab');
+  await page.locator('[data-action="equipment"]').click();
+  await page.locator('[data-action="gear-tab:ledger"]').click();
+  await page.locator('.gear-ledger').filter({hasText:'first bridleshell'}).filter({hasText:'ON THE SHORE'}).waitFor();
+  await page.locator('[data-action="gear-tab:hammer"]').click();
+  assert.equal(await page.locator('[data-action="equip:hammer:rear-joint-shim"]').count(),0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>window.__alasia.snapshot().salvage.length===1);
+  await page.keyboard.press('Tab');await page.locator('[data-action="equipment"]').click();
+  await page.locator('[data-action="gear-tab:hammer"]').click();
+  await page.locator('[data-action="equip:hammer:rear-joint-shim"]').click();
+  assert.equal((await snapshot(page)).progress.equipment.hammer,'rear-joint-shim');
+  await page.locator('.gear-card.fitted .gear-comparison').filter({hasText:'19'}).waitFor();
+  await capture(page,'equipment-smoke-kit');
+  const study=page.locator('[data-item-id="heron-foot"]');
+  await study.scrollIntoViewIfNeeded();
+  await study.locator('img').waitFor();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="heron-foot"] img');return img?.complete&&img.naturalWidth>0;});
+  await study.locator('.gear-comparison').filter({hasText:'120°'}).waitFor();
+  await study.locator('button[data-action="equip:hammer:heron-foot"]').click();
+  assert.equal((await snapshot(page)).progress.equipment.hammer,'heron-foot');
+  await capture(page,'equipment-smoke-heron-foot');
+  const pin=page.locator('[data-item-id="third-course"]');await pin.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="third-course"] img');return img?.complete&&img.naturalWidth>0;});
+  await capture(page,'equipment-smoke-witness-pin');
+  await page.locator('[data-action="gear-tab:harness"]').click();
+  const catchCard=page.locator('[data-item-id="red-loop"]');await catchCard.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="red-loop"] img');return img?.complete&&img.naturalWidth>0;});
+  await capture(page,'equipment-smoke-red-loop');
+  await page.locator('[data-action="gear-tab:footwear"]').click();
+  const heels=page.locator('[data-item-id="hatch-heels"]');await heels.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="hatch-heels"] img');return img?.complete&&img.naturalWidth>0;});
+  await capture(page,'equipment-smoke-hatch-heels');
+  await page.locator('[data-action="gear-tab:ledger"]').click();
+  await page.locator('.gear-ledger').filter({hasText:'first bridleshell'}).filter({hasText:'RECOVERED'}).waitFor();
+  await page.locator('.gear-ledger').filter({hasText:'second bridleshell'}).filter({hasText:'ON THE SHORE'}).waitFor();
+  await capture(page,'equipment-smoke-ledger');
+  await page.locator('[data-action="map"]').click();
+  await page.locator('#large-map').waitFor();
+  await capture(page,'equipment-smoke-map');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#loading').waitFor({state:'hidden',timeout:120_000});
+  await page.locator('#continue-button').click();
+  const restored=await snapshot(page);
+  assert.equal(restored.progress.equipment.hammer,'heron-foot');
+  assert.deepEqual(restored.salvage.map(drop=>drop.source),['marlbank-1']);
+  assert.equal(restored.progress.fittings,1);
+  results.checks.push('Browser fixture: pending loot unavailable until pickup; normal E pickup, compare and equip, ledger, map and reload all verified. All four new material-study illustrations loaded; Heron-foot coverage and fitted save verified.');
+}
+
 try {
   const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ settings, key }) => { try { localStorage.setItem(key, JSON.stringify(settings)); } catch {} }, { settings, key: SETTINGS_KEY });
+  if(equipmentSmoke){
+    const fixture=createProgress();interact('siv',fixture);interact('supply',fixture);
+    recordDefeat(fixture,'marlbank-0',{dropPosition:{x:0,z:15}});
+    recordDefeat(fixture,'marlbank-1',{dropPosition:{x:-3.7,z:-13.7}});
+    // Already recovered pieces from a later journey; use production defeat/pickup rules.
+    for(const id of ['marlbank-2','marlbank-3','marlbank-4']){
+      recordDefeat(fixture,id);assert.equal(collectEquipmentDrop(fixture,id,fixture.equipmentGround[id]),true);
+    }
+    await context.addInitScript(({key,save})=>{
+      try{if(!localStorage.getItem(key))localStorage.setItem(key,save);}catch{}
+    },{key:SAVE_KEY,save:serializeProgress(fixture)});
+  }
   const page = await context.newPage(); currentPage = page; watch(page);
+  if(equipmentSmoke){
+    await checkEquipmentBrowser(page);
+  }else{
   await ready(page);
   await page.locator('#play-button').click();
   await waitSimulation(page, .12);
@@ -207,6 +285,12 @@ try {
   await page.keyboard.press('Tab');
   await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
   await capture(page, 'journal');
+  await page.locator('[data-action="equipment"]').click();
+  await page.locator('[data-action="gear-tab:ledger"]').click();
+  await page.locator('.gear-ledger').filter({hasText:'Marlbank work stores'}).filter({hasText:'RECOVERED'}).waitFor();
+  await page.locator('[data-action="gear-tab:hammer"]').click();
+  await page.locator('[data-action="equip:hammer:short-socket"]').waitFor();
+  await capture(page, 'equipment-stores');
   const paused = await snapshot(page);
   await page.waitForTimeout(600);
   const stillPaused = await snapshot(page);
@@ -235,6 +319,20 @@ try {
   assert.ok(state.combat.exposedHits>0,'Recovery openings must reward actual hammer strikes.');
   results.checks.push('Defeated the keeper and recovered all fittings with real movement, strikes, release, timed braces, dodges and dressings.');
   await capture(page, 'south-cut-cleared');
+  const keeperSalvage=state.salvage.find(drop=>drop.source==='marlbank-5');
+  assert.ok(keeperSalvage,'The keeper must leave a physical equipment bundle.');
+  await moveTo(page,keeperSalvage.x,keeperSalvage.z);
+  await page.locator('#interaction-label').filter({hasText:'Recover equipment'}).waitFor();
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>!window.__alasia.snapshot().salvage.some(drop=>drop.source==='marlbank-5'));
+  await waitSimulation(page,1.6);
+  await page.keyboard.press('Tab');await page.locator('[data-action="equipment"]').click();
+  await page.locator('[data-action="gear-tab:harness"]').click();
+  await page.locator('[data-action="equip:harness:keeper-yoke"]').click();
+  assert.equal((await snapshot(page)).progress.equipment.harness,'keeper-yoke');
+  await capture(page,'equipment-keeper');
+  await page.keyboard.press('Escape');
+  results.checks.push('Recovered the keeper’s physical bundle using normal controls and fitted its yoke.');
   await moveTo(page, 0, -27);
   state = await interactWith(page, 'sluice');
   assert.equal(state.progress.sluiceRepaired, true);
@@ -256,9 +354,11 @@ try {
   assert.equal(state.progress.completed, true);
   assert.equal(state.progress.sluiceRepaired, true);
   assert.deepEqual(state.progress.enemiesDefeated, results.completedProgress.enemiesDefeated);
+  assert.deepEqual(state.progress.equipmentGround,results.completedProgress.equipmentGround);
+  assert.equal(state.progress.equipment.harness,'keeper-yoke');
   assert.ok(state.enemies.filter(e => results.completedProgress.enemiesDefeated.includes(e.id)).every(e => e.hp === 0));
   results.checks.push('A real reload/Continue restored completed work and kept defeated enemies defeated.');
-
+  }
 
   assert.deepEqual(failures, [], 'No application or browser console errors are expected.');
   results.consoleErrors = failures;

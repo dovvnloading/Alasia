@@ -21,3 +21,65 @@
 #interaction-prompt button{background:#ddd8ce;color:#303338}#interaction-prompt kbd{background:#41454b;color:#f0e9dd}.prompt-arrow{color:#66686a}
 .toast{background:#2c3035f2;border-left-color:#aaa7a1}.toast small{color:#b0aeaa}.dialogue{background:#2b2e34f5;border-top-color:#b8b6b0}.modal{background:#2c3035}.modal .wide-button.primary,.dialogue #dialogue-actions button{background:#d0cbc1;color:#292d32}.modal .wide-button{background:#41464d}
 @media(max-width:600px){#boss-panel{padding:0 4px 5px}#boss-state{font-size:6px;letter-spacing:.06em;margin-top:5px}.enemy-label .enemy-state{font-size:6px}.level-badge{display:none}}
+
+/* Working kit: the same slate folio, with legible material and combat tradeoffs. */
+.gear-slot h3{display:flex;align-items:center;gap:10px}
+.gear-slot h3 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.3}
+.gear-card{background:#26282b80;border:1px solid #a5a7aa30;padding:14px 16px;margin:8px 0;min-width:0}
+.gear-card.fitted{border-left:3px solid #b7c5b0;padding-left:14px}
+.gear-heading{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.gear-heading strong{font-size:15px}
+.gear-status,.gear-origin{font-size:10px;letter-spacing:.07em;color:#b0b2b5}
+.gear-status{color:#c2d0b9}
+.gear-origin{margin-top:5px}
+.modal .gear-card p{margin:8px 0;line-height:1.55}
+.gear-benefit,.gear-tradeoff{font-size:12px;line-height:1.5;margin-top:4px}
+.gear-benefit{color:#c2d0b9}.gear-tradeoff{color:#d5b8a8}
+.modal .gear-card .wide-button{min-height:44px;margin-top:12px}
+.modal .gear-card .gear-selected{background:#3a4140;color:#d1dbca}
+.modal .gear-card button:disabled{opacity:.55;cursor:not-allowed}
+.modal .gear-warning{border-left:2px solid #c09a87;padding-left:12px;color:#d5b8a8}
+
+/* Recovery ledger and compact loadout navigation. */
+.gear-progress{height:4px;background:#55575a;margin:13px 0 17px}
+.gear-progress i{height:100%;display:block;background:#bcc8ae}
+.gear-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gear-overview>div{padding:10px;background:#25272a;border:1px solid #a5a7aa30;overflow-wrap:anywhere}
+.gear-overview span{display:block;font-size:9px;color:#a6a8aa;margin-bottom:7px}
+.gear-overview strong{font-size:12px}
+.gear-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:16px}
+.gear-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:53px;background:#37393c;border:1px solid #a5a7aa40;color:#d2d4d5;padding:7px 3px;font-size:10px;line-height:1.3;text-align:center}
+.gear-tab svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.4}
+.gear-tab[aria-pressed=true]{background:#c8cacd;color:#2f3134;border-color:#c8cacd}
+.gear-slot h3 small{margin-left:auto;color:#a7a9ab;font:10px sans-serif}
+.gear-ledger{border-bottom:1px solid #a5a7aa30;padding:12px 0}
+.modal .gear-ledger p{margin:5px 0 0;font-size:12px}
+.gear-ledger [data-recovery="ON THE SHORE"]{color:#ead0a2}
+.gear-ledger [data-recovery="NOT YET RECOVERED"]{color:#aeb0b3}
+.map-legend{flex-wrap:wrap}
+.map-legend .map-salvage:before{background:transparent;border:1px solid #ead0a2}
+.salvage-label .npc-name{color:#f0dfbb}
+.salvage-label .npc-role{color:#d4bf9a}
+@media(max-width:480px){.gear-overview{grid-template-columns:1fr}.gear-overview>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.gear-overview span{margin:0}.gear-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.gear-tab{flex-direction:row;min-height:44px}}
+
+/* Actual fitted-to-candidate values, compact enough for a narrow folio. */
+.gear-comparison{width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums}
+.gear-comparison th,.gear-comparison td{padding:7px 4px;border-top:1px solid #a5a7aa24;text-align:left;font-weight:400}
+.gear-comparison thead th{font-size:9px;letter-spacing:.04em;color:#b0b2b5}
+.gear-comparison td{text-align:right;white-space:normal}
+.gear-comparison thead th:not(:first-child){text-align:right}
+.gear-comparison tbody td:last-child{color:#e1e4dc;font-weight:500}
+.modal .gear-footnote{font-size:10px;color:#b0b2b5;margin:5px 0}
+@media(max-width:480px){.gear-comparison th,.gear-comparison td{padding:6px 2px;font-size:10px}.gear-comparison th:first-child{width:40%}}
+
+/* Four individually illustrated work pieces. Material study, not rarity framing. */
+.illustrated-piece .gear-heading strong{font-family:var(--serif);font-size:19px}
+.item-study{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;margin:12px 0}
+.item-study figure{margin:0;background:#202326;border:1px solid #a5a7aa30;padding:7px}
+.item-study img{display:block;width:100%;height:auto;aspect-ratio:320/208;object-fit:contain}
+.item-study figcaption{font-size:10px;line-height:1.4;text-align:center;color:#c4bba9;padding:5px 3px 2px}
+.item-material>span,.item-history>span{display:block;font-size:9px;color:#aeb0b2;text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.item-material>strong{display:block;font-size:12px;color:#d4c8af}
+.item-history{border-left:1px solid #a58d72;padding-left:12px;margin:9px 0 13px}
+.modal .item-history p{font-family:var(--serif);font-size:13px;color:#c7c5bd;line-height:1.65;margin:4px 0}
+@media(max-width:540px){.item-study{grid-template-columns:1fr;gap:8px}.item-study figure{max-width:280px;width:100%;justify-self:center}.item-study img{max-height:170px}}

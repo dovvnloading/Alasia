@@ -75,6 +75,14 @@ export class ShoreEffects {
   ring(x,y,z,{radius=3.7,color=0xd7d2c8,duration=.55,arc=Math.PI*2,angle=0,expand=true,width=.06}={}) {
     const mesh=new THREE.Mesh(sectorGeometry(radius,arc,width),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));mesh.position.set(x,y+.06,z);mesh.rotation.y=angle;this.scene.add(mesh);this.items.push({mesh,life:duration,max:duration,expand});
   }
+  /** The Heron-foot shoe draws the exact forward sector, not a misleading full ring. */
+  directedRelease(x,y,z,angle,step) {
+    const fill=new THREE.Mesh(sectorGeometry(step.range,step.arc,.05,true),
+      new THREE.MeshBasicMaterial({color:0xd5cbb1,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
+    fill.position.set(x,y+.09,z);fill.rotation.y=angle;this.scene.add(fill);
+    this.items.push({mesh:fill,life:.26,max:.26,expand:false,opacity:.18});
+    this.ring(x,y+.05,z,{radius:step.range,arc:step.arc,angle,duration:.45,width:.07,expand:false,color:0xd5cbb1});
+  }
   sweep(x,y,z,angle,combo=0) {
     const vertices=[],steps=18,radius=2.05,arc=combo===2?1.5:2.05;
     for(let i=0;i<steps;i++){

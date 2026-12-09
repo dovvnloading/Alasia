@@ -20,6 +20,10 @@ The Shorer now has three distinct hammer strikes, a committed heavy release, sta
 
 Characters have sculpted voxel surfaces with baked ambient shading, articulated shoulders, elbows, knees and ankles, planted feet, and separate strike, brace, dodge and recovery poses. Marlbank has more distinct working buildings, broken masonry transitions, drainage, fractured tidal rocks, moving cloth and shoreline foam. The camera sits closer and follows the action with restrained impact feedback; the interface uses flat slate panels and muted chalk/rust accents.
 
+### Recoverable equipment
+
+Twenty authored pieces can be recovered from Marlbank’s six hostile encounters and the Reedward work stores. Each defeated enemy leaves a visible, chalk-ringed bundle containing two or three useful parts; approach and press **E** to recover them. The stores yield five spare pieces alongside the mission collar. Four individually illustrated pieces (Heron-foot return shoe, Third-course witness pin, Red-loop catch and Hatch-runner’s heel irons) have material studies, workshop histories and distinct combat tradeoffs. Uncollected bundles remain near the defeat location through death and reload, and appear as hollow brass diamonds on the shore chart. Drops are moved only when needed to keep them on accessible ground. Open **Field journal (Tab) → Equipment** (or Equipment in the pause menu) to compare actual fitted and candidate values, view the recovery ledger, fit one hammer part, harness and footwear, or return to the standard kit. Move clear of enemies and finish the current action before refitting. Equipment and selections survive saves and deaths; older saves recognize previously recovered sources. No equipment is needed to finish the field mission.
+
 ### Controls
 
 | Action | Keyboard / mouse |

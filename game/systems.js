@@ -3,6 +3,8 @@
  * No DOM, renderer, clock, storage or network dependencies belong in this file.
  */
 
+import { stockEquipment, validatedEquipment, validatedEquipmentGround, leaveEquipmentDrop } from './equipment.js';
+
 export const SAVE_VERSION = 1;
 export const MAX_HEALTH = 100;
 export const MAX_FLASKS = 3;
@@ -24,6 +26,8 @@ export function createProgress() {
     spokeToAda: false,
     enemiesDefeated: [],
     collected: [],
+    equipment: stockEquipment(),
+    equipmentGround: {},
     checkpoint: { x: 0, z: 14 },
     health: MAX_HEALTH,
     flasks: MAX_FLASKS,
@@ -171,12 +175,13 @@ export function interact(id, progress, context = {}) {
   return reply('Marlbank', 'Along the shore', 'Salt has worked into every joint. Someone has been here before you, keeping it together.');
 }
 
-/** Register each defeated actor exactly once. A fitting can be awarded directly or dropped for interaction. */
-export function recordDefeat(progress, id, { boss = false, fitting = false } = {}) {
+/** Register each defeated actor exactly once. Mission iron is immediate; known encounters leave equipment on the shore. */
+export function recordDefeat(progress, id, { boss = false, fitting = false, dropPosition } = {}) {
   if (typeof id !== 'string' || !id || progress.enemiesDefeated.includes(id)) return false;
   progress.enemiesDefeated.push(id);
   if (boss) progress.bossDefeated = true;
   if (fitting) collectFitting(progress, `enemy:${id}`);
+  leaveEquipmentDrop(progress, id, dropPosition);
   return true;
 }
 
@@ -210,6 +215,9 @@ export function loadProgress(raw) {
       // Keep saves created before the island rename compatible with the same actors and pickups.
       result[key] = [...new Set(values.map(value => value.replace(/^(enemy:)?orren-(\d+)$/, '$1marlbank-$2')))];
     }
+    // Old saves have no ground bundles: defeated sources stay recovered.
+    result.equipmentGround = validatedEquipmentGround(result, input.equipmentGround);
+    result.equipment = validatedEquipment(result, input.equipment);
     if (input.checkpoint !== undefined) {
       if (!input.checkpoint || !finite(input.checkpoint.x) || !finite(input.checkpoint.z)) return null;
       if (Math.abs(input.checkpoint.x) > 1000 || Math.abs(input.checkpoint.z) > 1000) return null;
@@ -236,6 +244,43 @@ function intersectsCollider(x, z, collider, radius) {
   return Math.hypot(x - nearX, z - nearZ) < radius - 0.00001;
 }
 
+/** The same clearance test used by player movement, save repair and salvage. */
+export function canStandAt(point, colliders = [], isWalkable = () => true, radius = .34) {
+  const {x,z} = point ?? {};
+  if (!finite(x) || !finite(z)) return false;
+  if (!isWalkable(x,z) || !isWalkable(x-radius,z) || !isWalkable(x+radius,z) ||
+      !isWalkable(x,z-radius) || !isWalkable(x,z+radius)) return false;
+  return !colliders.some(collider => intersectsCollider(x,z,collider,radius));
+}
+
+/** Keep the bundle clear of scenery and work-order targets. */
+export function safeSalvagePosition(point, home, world, occupied = []) {
+  const clear = p => canStandAt(p,world.colliders,world.isWalkable,.45);
+  const distinct = p => ![...world.interactables,...occupied].some(other => distance(p,other)<1.1);
+  const candidates = [];
+  for (const origin of [point,home,world.spawn]) {
+    if (!finite(origin?.x) || !finite(origin?.z)) continue;
+    candidates.push({x:origin.x,z:origin.z});
+    for (const radius of [.5,1,1.5,2.5,4]) {
+      for (let i=0;i<12;i++) {
+        const angle = i*Math.PI/6;
+        candidates.push({x:origin.x+Math.cos(angle)*radius,z:origin.z+Math.sin(angle)*radius});
+      }
+    }
+  }
+  return candidates.find(p => clear(p) && distinct(p)) ?? candidates.find(clear) ?? {x:world.spawn.x,z:world.spawn.z};
+}
+
+/** Prevent a pickup prompt or collection through a thin wall. */
+export function salvagePathClear(from,to,world) {
+  const steps = Math.max(1,Math.ceil(distance(from,to)/.1));
+  for (let i=1;i<=steps;i++) {
+    const t=i/steps;
+    if (!canStandAt({x:from.x+(to.x-from.x)*t,z:from.z+(to.z-from.z)*t},world.colliders,world.isWalkable,.12)) return false;
+  }
+  return true;
+}
+
 /**
  * Circle-versus-world movement, substepped to prevent dodge tunnelling.
  * Axis separation permits natural wall sliding. World-edge tests include the feet.
@@ -253,11 +298,7 @@ export function resolveMovement(position, delta, colliders = [], isWalkable = ()
   let x = position.x;
   let z = position.z;
   let blocked = false;
-  const allowed = (px, pz) => {
-    if (!isWalkable(px, pz) || !isWalkable(px - bodyRadius, pz) || !isWalkable(px + bodyRadius, pz)
-      || !isWalkable(px, pz - bodyRadius) || !isWalkable(px, pz + bodyRadius)) return false;
-    return !colliders.some(collider => intersectsCollider(px, pz, collider, bodyRadius));
-  };
+  const allowed = (px, pz) => canStandAt({x:px,z:pz},colliders,isWalkable,bodyRadius);
   for (let i = 0; i < steps; i++) {
     if (dx !== 0) {
       if (allowed(x + dx, z)) x += dx;
@@ -396,6 +437,11 @@ export function resolveEnemyHit(enemy, attack = {}) {
   result.damage = Math.min(enemy.hp, Math.max(1, Math.round(attack.damage * multiplier)));
   result.armored = multiplier < 1;
   result.exposed = exposed || (enemy.kind === 'bridleshell' && relative > 2.15);
+  // The witness pin redirects balance damage, never vitality or heavy releases.
+  if (!attack.heavy) {
+    if (result.armored && finite(attack.armoredImpactScale)) poiseMultiplier *= attack.armoredImpactScale;
+    else if (result.exposed && finite(attack.exposedImpactScale)) poiseMultiplier *= attack.exposedImpactScale;
+  }
   enemy.hp -= result.damage;
   enemy.poiseDelay = 1.8;
   if (enemy.hp <= 0) {
@@ -418,12 +464,13 @@ export function evaluateBrace(attack, player, braceAge = Infinity) {
     || !finite(player.x) || !finite(player.z)) return failed;
   const direction = Math.atan2(attack.x - player.x, attack.z - player.z);
   if (Math.abs(angleBetween(direction, player.facing ?? 0)) > 1.4) return failed;
-  const perfect = finite(braceAge) && braceAge >= 0 && braceAge <= 0.18;
-  const cost = perfect ? 4 : Math.max(10, attack.guardDamage ?? 14);
+  const gear = player.gear ?? {};
+  const perfect = finite(braceAge) && braceAge >= 0 && braceAge <= (gear.braceWindow ?? 0.18);
+  const cost = perfect ? (gear.trueBraceCost ?? 4) : Math.max(4, Math.max(10, attack.guardDamage ?? 14) + (gear.guardCostDelta ?? 0));
   if (!finite(player.stamina) || player.stamina < cost) return { ...failed, guardBroken: true, staminaCost: Math.max(0, player.stamina || 0) };
   return {
-    blocked: true, perfect, guardBroken: false, staminaCost: cost, loadGain: perfect ? 34 : 18,
-    staggerTime: perfect ? attack.kind === 'warden' ? 0.85 : 1.05 : 0,
+    blocked: true, perfect, guardBroken: false, staminaCost: cost, loadGain: perfect ? (gear.trueLoad ?? 34) : (gear.guardLoad ?? 18),
+    staggerTime: perfect ? (attack.kind === 'warden' ? 0.85 : 1.05) + (gear.braceStaggerBonus ?? 0) : 0,
   };
 }
 
