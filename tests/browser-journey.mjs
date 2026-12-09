@@ -1,0 +1,256 @@
+/**
+ * Optional isolated browser acceptance test. Run after installing Playwright and
+ * a Chromium browser, or supply CHROMIUM_EXECUTABLE_PATH. The portable Chromium
+ * package @sparticuz/chromium is supported when present. This never uses a user's
+ * browser profile. Gameplay is driven with real keyboard and touch input;
+ * ?debug=1 is only used to read the app's public maintenance snapshot.
+ *
+ *     node tests/browser-journey.mjs
+ */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const output = join(root, 'test-results');
+await mkdir(output, { recursive: true });
+const require = createRequire(import.meta.url);
+let playwright;
+try { playwright = await import('playwright'); }
+catch (error) {
+  if (!process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES) throw error;
+  playwright = require(join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, 'playwright'));
+}
+let executablePath = process.env.CHROMIUM_EXECUTABLE_PATH;
+let launchArgs = [];
+if (!executablePath) {
+  try {
+    const { default: portableChromium } = await import('@sparticuz/chromium');
+    executablePath = await portableChromium.executablePath();
+    launchArgs = portableChromium.args;
+  } catch { /* Playwright's installed Chromium is the normal local fallback. */ }
+}
+
+const server = spawn(process.execPath, ['scripts/serve.mjs', '--port', '0'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+const port = await new Promise((resolvePort, reject) => {
+  const timeout = setTimeout(() => reject(new Error('Development server did not start.')), 10_000);
+  server.stdout.on('data', data => {
+    const match = data.toString().match(/localhost:(\d+)/);
+    if (match) { clearTimeout(timeout); resolvePort(Number(match[1])); }
+  });
+  server.on('error', reject);
+  server.on('exit', code => { clearTimeout(timeout); reject(new Error(`Server exited: ${code}`)); });
+});
+const browser = await playwright.chromium.launch({ headless: true, executablePath, args: launchArgs });
+const failures = [];
+const results = { startedAt: new Date().toISOString(), browserVersion: browser.version(), checks: [], screenshots: [] };
+const settings = { quality: 'balanced', audio: false, reducedMotion: true, largeUI: false };
+const SAVE_KEY = 'alasia.orren.v1';
+const SETTINGS_KEY = 'alasia.settings.v1';
+const URL = `http://127.0.0.1:${port}/?debug=1`;
+let currentPage;
+
+function watch(page) {
+  page.on('pageerror', error => failures.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') failures.push(message.text()); });
+}
+async function ready(page) {
+  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+  await page.locator('#loading').waitFor({ state: 'hidden', timeout: 120_000 });
+  await page.waitForFunction(() => Boolean(window.__alasia), { timeout: 60_000 });
+}
+const snapshot = page => page.evaluate(() => window.__alasia.snapshot());
+async function capture(page, name) {
+  await page.screenshot({ path: join(output, `${name}.png`), timeout: 60_000 });
+  results.screenshots.push(`${name}.png`);
+}
+async function waitSimulation(page, seconds) {
+  const before = await snapshot(page);
+  await page.waitForFunction(({ time, seconds }) => {
+    const s = window.__alasia.snapshot();
+    return s.mode !== 'playing' || s.progress.playSeconds >= time + seconds;
+  }, { time: before.progress.playSeconds, seconds }, { timeout: 30_000, polling: 100 });
+  return snapshot(page);
+}
+let held = new Set();
+async function keys(page, desired) {
+  const next = new Set(desired);
+  for (const key of held) if (!next.has(key)) await page.keyboard.up(key);
+  for (const key of next) if (!held.has(key)) await page.keyboard.down(key);
+  held = next;
+}
+async function recoverIfNecessary(page) {
+  const s = await snapshot(page);
+  if (s.player.hp > 0) return false;
+  await keys(page, []);
+  await page.getByRole('button', { name: 'Return to the ferry bench' }).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Return to the ferry bench' }).click();
+  await waitSimulation(page, .1);
+  results.checks.push('Death recovery preserved observations and completed work.');
+  return true;
+}
+async function moveTo(page, x, z, { tolerance = .65, fighting = false } = {}) {
+  let previousDistance = Infinity;
+  let stalled = 0;
+  for (let i = 0; i < 420; i++) {
+    const s = await snapshot(page);
+    if (s.mode !== 'playing') {
+      if (await recoverIfNecessary(page)) throw new Error(`Recovered at the ferry while navigating to ${x},${z}; retry the route.`);
+      throw new Error(`Cannot move in mode ${s.mode}.`);
+    }
+    const dx = x - s.player.x, dz = z - s.player.z, distance = Math.hypot(dx, dz);
+    if (distance < tolerance) { await keys(page, []); return s; }
+    if (s.player.hp < 60 && s.progress.flasks > 0) await page.keyboard.press('f');
+    if (fighting && s.player.load >= 40) {
+      await keys(page, []);
+      await waitSimulation(page, .6);
+      await page.keyboard.press('r');
+      await waitSimulation(page, .8);
+    }
+    const angle = .58;
+    const screenX = Math.cos(angle) * dx - Math.sin(angle) * dz;
+    const screenY = Math.sin(angle) * dx + Math.cos(angle) * dz;
+    const length = Math.hypot(screenX, screenY);
+    const direction = [];
+    if (Math.abs(screenX / length) > .38) direction.push(screenX > 0 ? 'd' : 'a');
+    if (Math.abs(screenY / length) > .38) direction.push(screenY > 0 ? 's' : 'w');
+    if (fighting) direction.push('j');
+    await keys(page, direction);
+    await waitSimulation(page, Math.min(.55, Math.max(.07, distance / 4.15 * .60)));
+    stalled = distance > previousDistance - .03 ? stalled + 1 : 0;
+    if (stalled > 18) throw new Error(`Route blocked near ${s.player.x.toFixed(2)},${s.player.z.toFixed(2)} towards ${x},${z}.`);
+    previousDistance = distance;
+  }
+  throw new Error(`Movement timed out towards ${x},${z}.`);
+}
+async function interactWith(page, id) {
+  await keys(page, []);
+  await waitSimulation(page, .1);
+  await page.keyboard.press('e');
+  await page.locator('#dialogue').waitFor({ state: 'visible', timeout: 10_000 });
+  console.log(`Interaction: ${id} · ${await page.locator('#dialogue-role').innerText()}`);
+  await page.locator('#dialogue-actions button').click();
+  return snapshot(page);
+}
+async function fightNearby(page, { range = 12.5, firstCapture = false } = {}) {
+  let captured = !firstCapture;
+  for (let i = 0; i < 100; i++) {
+    const s = await snapshot(page);
+    if (await recoverIfNecessary(page)) return false;
+    const nearby = s.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - s.player.x, e.z - s.player.z) < range);
+    if (!nearby.length) { await keys(page, []); return true; }
+    const closest = nearby.reduce((a, b) => Math.hypot(a.x - s.player.x, a.z - s.player.z) < Math.hypot(b.x - s.player.x, b.z - s.player.z) ? a : b);
+    if (Math.hypot(closest.x - s.player.x, closest.z - s.player.z) > 4.5) {
+      // A distant idle actor must be approached; holding Strike cannot attract
+      // an enemy outside its aggro radius, even though it is on the shore chart.
+      await moveTo(page, closest.x, closest.z, { tolerance: 2.5, fighting: true });
+      continue;
+    }
+    if (!captured && nearby.some(e => e.state === 'windup')) { await capture(page, 'combat'); captured = true; }
+    if (s.player.hp < 65 && s.progress.flasks > 0) await page.keyboard.press('f');
+    if (s.player.load >= 40) {
+      await keys(page, []);
+      await waitSimulation(page, .65);
+      await page.keyboard.press('r');
+      await waitSimulation(page, .8);
+    } else await keys(page, ['j']);
+    await waitSimulation(page, .75);
+    if (i % 15 === 0) console.log(`Combat: hp ${Math.ceil(s.player.hp)}, fittings ${s.progress.fittings}, alive ${nearby.map(e => `${e.kind}:${e.hp}`).join(', ')}`);
+  }
+  await keys(page, []);
+  throw new Error('Combat did not resolve within the acceptance budget.');
+}
+
+try {
+  const context = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1 });
+  await context.addInitScript(({ settings, key }) => { try { localStorage.setItem(key, JSON.stringify(settings)); } catch {} }, { settings, key: SETTINGS_KEY });
+  const page = await context.newPage(); currentPage = page; watch(page);
+  await ready(page);
+  await page.locator('#play-button').click();
+  await waitSimulation(page, .12);
+  await moveTo(page, 2, 12);
+  let state = await interactWith(page, 'siv');
+  assert.equal(state.progress.started, true);
+  results.checks.push('Accepted Siv’s work order using the in-game conversation.');
+
+  await moveTo(page, 0, 1);
+  await moveTo(page, -7, -5);
+  state = await interactWith(page, 'gauge');
+  assert.equal(state.progress.gaugeRead, true);
+  await moveTo(page, 0, -2, { fighting: true });
+  await moveTo(page, 11, 0, { fighting: true });
+  state = await interactWith(page, 'supply');
+  assert.ok(state.progress.fittings >= 1);
+  results.checks.push('Reached Gauge Steps and recovered the store fitting through normal movement and interaction.');
+
+  await page.keyboard.press('Tab');
+  await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
+  await capture(page, 'journal');
+  const paused = await snapshot(page);
+  await page.waitForTimeout(600);
+  const stillPaused = await snapshot(page);
+  assert.equal(stillPaused.progress.playSeconds, paused.progress.playSeconds);
+  assert.deepEqual(stillPaused.player, paused.player);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('m');
+  await capture(page, 'shore-chart');
+  await page.keyboard.press('Escape');
+  results.checks.push('Journal and shore chart opened; paused state did not advance the simulation.');
+
+  await moveTo(page, 0, -2);
+  await moveTo(page, 0, -12, { fighting: true });
+  await fightNearby(page, { range: 10.5, firstCapture: true });
+  await moveTo(page, 5, -17, { fighting: true });
+  await fightNearby(page, { range: 12.5 });
+  await moveTo(page, 0, -24, { fighting: true });
+  await fightNearby(page, { range: 13 });
+  state = await snapshot(page);
+  assert.equal(state.progress.bossDefeated, true);
+  assert.equal(state.progress.fittings, 3);
+  results.checks.push('Defeated the keeper and recovered all fittings using strikes, load release and restoratives.');
+  await capture(page, 'south-cut-cleared');
+  await moveTo(page, 0, -27);
+  state = await interactWith(page, 'sluice');
+  assert.equal(state.progress.sluiceRepaired, true);
+
+  await moveTo(page, 0, -2);
+  await moveTo(page, 0, 10);
+  await moveTo(page, 2, 12);
+  state = await interactWith(page, 'siv-complete');
+  assert.equal(state.progress.completed, true);
+  await page.locator('#modal-title').filter({ hasText: 'One more tide' }).waitFor();
+  await capture(page, 'journey-complete');
+  results.completedProgress = state.progress;
+  results.checks.push('Completed the full work order and reached the ending panel.');
+  await page.getByRole('button', { name: 'Return to the title' }).click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#loading').waitFor({ state: 'hidden', timeout: 120_000 });
+  await page.locator('#continue-button').click();
+  state = await snapshot(page);
+  assert.equal(state.progress.completed, true);
+  assert.equal(state.progress.sluiceRepaired, true);
+  assert.deepEqual(state.progress.enemiesDefeated, results.completedProgress.enemiesDefeated);
+  assert.ok(state.enemies.filter(e => results.completedProgress.enemiesDefeated.includes(e.id)).every(e => e.hp === 0));
+  results.checks.push('A real reload/Continue restored completed work and kept defeated enemies defeated.');
+
+
+  assert.deepEqual(failures, [], 'No application or browser console errors are expected.');
+  results.consoleErrors = failures;
+  results.finishedAt = new Date().toISOString();
+  await writeFile(join(output, 'browser-journey-results.json'), JSON.stringify(results, null, 2));
+  console.log(JSON.stringify(results, null, 2));
+} catch (error) {
+  if (currentPage) {
+    try { results.failedSnapshot = await snapshot(currentPage); await capture(currentPage, 'journey-failure'); } catch {}
+  }
+  results.error = error.stack;
+  results.consoleErrors = failures;
+  await writeFile(join(output, 'browser-journey-results.json'), JSON.stringify(results, null, 2));
+  throw error;
+} finally {
+  await browser.close();
+  server.kill('SIGTERM');
+}

@@ -1,0 +1,82 @@
+name: Orren prototype · test and publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '.nojekyll'
+      - 'LICENSE'
+      - 'game/**'
+      - 'studies/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - '.nojekyll'
+      - 'LICENSE'
+      - 'game/**'
+      - 'studies/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate-and-build:
+    name: Check, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # The renderer is vendored; these commands need no dependency installation.
+      - name: Check source syntax
+        run: npm run check
+      - name: Test gameplay and the Market Steps study
+        run: npm test
+      - name: Build the static site
+        run: npm run build
+      - name: Configure GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.private == false || vars.ENABLE_PRIVATE_PAGES == 'true')
+        uses: actions/configure-pages@v5
+      - name: Upload the static site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.private == false || vars.ENABLE_PRIVATE_PAGES == 'true')
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.private == false || vars.ENABLE_PRIVATE_PAGES == 'true')
+    needs: validate-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the verified build
+        id: deployment
+        uses: actions/deploy-pages@v4
