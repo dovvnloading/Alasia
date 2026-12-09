@@ -12,10 +12,10 @@ const FACES = [
 const colorCache = new Map();
 function rgb(hex) { if (!colorCache.has(hex)) colorCache.set(hex,new THREE.Color(hex)); return colorCache.get(hex); }
 export function seeded(seed=52183) { let s=seed; return () => {s ^= s << 13;s ^= s >>> 17;s ^= s << 5;return (s>>>0)/4294967296;}; }
-export const palette={ stone:0x858a82, stoneLight:0xa0a39a, stoneDark:0x626b68, mortar:0x626a64, chalk:0xc3c4b3, plaster:0xb5b5a3, timber:0x686354, timberLight:0x8b8069, timberDark:0x494e48, roof:0x616e72, roofLight:0x788281, rust:0x99715e, iron:0x454c4d, grass:0x717968, moss:0x78816b, leaf:0x6c7c68, leafLight:0x89917a, reed:0x8c8b70, earth:0x73796c, cloth:0xa1a08b, salt:0xd2d0ba };
+export const palette={ stone:0x858b8c, stoneLight:0xa3a6a2, stoneDark:0x59636a, mortar:0x646c6d, chalk:0xc8cac2, plaster:0xb6b8af, timber:0x6c6259, timberLight:0x8d8071, timberDark:0x464b4c, roof:0x515e6b, roofLight:0x78828a, rust:0x936c60, iron:0x3c454d, grass:0x6c766d, moss:0x737e72, leaf:0x69796d, leafLight:0x8c9688, reed:0x929081, earth:0x6c7071, cloth:0xa3a298, salt:0xd1d1c6 };
 export class Batch {
-  constructor(){this.positions=[];this.normals=[];this.colors=[];this.indices=[];this.count=0;}
-  vertex(x,y,z,nx,ny,nz,color,m=1){this.positions.push(x,y,z);this.normals.push(nx,ny,nz);const c=rgb(color);this.colors.push(c.r*m,c.g*m,c.b*m);return this.positions.length/3-1;}
+  constructor(){this.positions=[];this.normals=[];this.colors=[];this.indices=[];this.sway=[];this.wind=0;this.count=0;}
+  vertex(x,y,z,nx,ny,nz,color,m=1){this.positions.push(x,y,z);this.normals.push(nx,ny,nz);this.sway.push(this.wind);const c=rgb(color);this.colors.push(c.r*m,c.g*m,c.b*m);return this.positions.length/3-1;}
   box(x,y,z,w,h,d,color,angle=0,shade=1){
     const cs=Math.cos(angle),sn=Math.sin(angle),off=this.positions.length/3;
     for(const f of FACES){ const nx=f.n[0]*cs+f.n[2]*sn,nz=-f.n[0]*sn+f.n[2]*cs;for(const v of f.v){const vx=v[0]*w/2,vz=v[2]*d/2;this.vertex(x+vx*cs+vz*sn,y+v[1]*h/2,z-vx*sn+vz*cs,nx,f.n[1],nz,color,f.c*shade);} }
@@ -23,6 +23,11 @@ export class Batch {
   }
   triangle(a,b,c,color,shade=1){ const aa=new THREE.Vector3(...a),bb=new THREE.Vector3(...b),cc=new THREE.Vector3(...c),n=bb.clone().sub(aa).cross(cc.clone().sub(aa)).normalize();const i=this.positions.length/3;for(const p of [a,b,c])this.vertex(...p,n.x,n.y,n.z,color,shade);this.indices.push(i,i+1,i+2); }
   quad(a,b,c,d,color,shade=1){this.triangle(a,b,c,color,shade);this.triangle(a,c,d,color,shade);}
+  // Tapered four-sided flagstone: exposed sides, no hidden bottom face.
+  slab(x,y,z,w,d,color,rand,angle=0,h=.085){
+    const cs=Math.cos(angle),sn=Math.sin(angle),corners=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([sx,sz])=>{const xx=sx*(w/2-rand()*.012),zz=sz*(d/2-rand()*.010);return [x+xx*cs+zz*sn,y,z-xx*sn+zz*cs];});
+    this.quad(...corners,color);for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4];this.quad([a[0],y-h,a[2]],[b[0],y-h,b[2]],b,a,color,.70+i*.045);}this.count++;
+  }
   cylinder(x,y,z,rt,rb,h,color,segments=10){
     for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;
       this.quad([x+Math.sin(a)*rb,y-h/2,z+Math.cos(a)*rb],[x+Math.sin(b)*rb,y-h/2,z+Math.cos(b)*rb],[x+Math.sin(b)*rt,y+h/2,z+Math.cos(b)*rt],[x+Math.sin(a)*rt,y+h/2,z+Math.cos(a)*rt],color,.91);
@@ -35,7 +40,7 @@ export class Batch {
     for(const f of FACES){const n=new THREE.Vector3(...f.n).applyQuaternion(q);for(const p of f.v){const v=new THREE.Vector3(p[0]*width/2,p[1]*length/2,p[2]*depth/2).applyQuaternion(q).add(mid);this.vertex(v.x,v.y,v.z,n.x,n.y,n.z,color,f.c);} }
     for(let i=0;i<6;i++){let p=off+i*4;this.indices.push(p,p+1,p+2,p,p+2,p+3);}this.count++;
   }
-  mesh(name,material,cast=true){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.normals,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.colors,3));g.setIndex(this.indices);g.computeBoundingSphere();const m=new THREE.Mesh(g,material);m.name=name;m.castShadow=cast;m.receiveShadow=true;this.positions=null;this.normals=null;this.colors=null;this.indices=null;return m;}
+  mesh(name,material,cast=true){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.normals,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.colors,3));g.setAttribute('aSway',new THREE.Float32BufferAttribute(this.sway,1));g.setIndex(this.indices);g.computeBoundingSphere();const m=new THREE.Mesh(g,material);m.name=name;m.castShadow=cast;m.receiveShadow=true;this.positions=null;this.normals=null;this.colors=null;this.indices=null;this.sway=null;return m;}
 }
 export function rope(batch,a,b,sag=.18,color=0xa29b80,steps=12){let last=a;for(let i=1;i<=steps;i++){const t=i/steps,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-Math.sin(t*Math.PI)*sag,a[2]+(b[2]-a[2])*t];batch.beam(last,p,.032,.032,color);last=p;}}
 export function crate(batch,x,y,z,size=.85,rotation=0){

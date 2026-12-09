@@ -12,6 +12,7 @@ This prototype establishes movement, combat, interaction, authored voxel environ
 | --- | --- |
 | `index.html` | Accessible DOM shell, loading/menu presentation, HUD, dialogue and panel containers. All application paths are relative. |
 | `game/main.js` | Rendering setup, player input, simulation integration, cameras, UI, interactions and browser lifecycle. |
+| `game/player-combat.js` | Shared player action timings, stamina costs/recovery, strike selection and dodge commitment. |
 | `game/world.js` | Marlbank layout, ground height, walkable areas, collisions, interaction locations, encounter locations and environmental animation. |
 | `game/world-art.js` | Reusable procedural geometry for masonry, timber, shoreline props and other environment details. |
 | `game/characters.js` | Original voxel character construction, articulated parts and character animation. |
@@ -21,6 +22,7 @@ This prototype establishes movement, combat, interaction, authored voxel environ
 | `game/effects.js`, `game/audio.js` | Reusable combat feedback and synthesized ambient/action sound. |
 | `game/style.css`, `game/responsive.css` | Muted interface palette, desktop layout and touch/responsive presentation. |
 | `game/vendor/` | Pinned Three.js browser modules and upstream license. No runtime CDN request is necessary. |
+| `tests/player-combat.test.mjs` | Player commitment, stamina recovery, counter/load consumption and failed-action invariants. |
 | `tests/systems.test.mjs` | Deterministic tests for the field mission and the underlying movement, combat and persistence rules. |
 | `tests/browser-journey.mjs`, `tests/mobile-acceptance.mjs` | Optional isolated Chromium acceptance tests using real keyboard and touch input. |
 | `tests/published-smoke.mjs` | Short real-browser smoke test against the published GitHub Pages URL. |
@@ -36,11 +38,25 @@ The presentation uses WebGL through Three.js. Gameplay-critical messages, bars, 
 
 Every salvage pickup and defeated actor has a stable ID. Repeating an interaction or replaying a defeat event cannot grant the same fitting twice. The fitting count is capped at the three collars required by the mission.
 
-`createEnemy(kind, x, z, id)` initializes an encounter actor. `advanceEnemy(enemy, player, dt)` mutates its state and emits events. The rendering loop resolves the proposed movement against the world and applies damage only when an emitted strike passes `attackHits`. The state sequence is idle, chase, windup, attack, recovery. Windup locks the attack direction; moving out of its arc or range gives the player a physical dodge opportunity. The keeper uses a broad close-range strike. Actors leaving their home leash return to their encounter ground.
+`createEnemy(kind, x, z, id)` initializes an encounter actor. `advanceEnemy(enemy, player, dt, { move })` mutates its state and emits events. The collision callback resolves movement before a rush can attempt contact. Windups lock their origin, direction and shape; a visible lane or sector uses the same dimensions as `attackHits`. An `attack` event starts the swing or rush, while `strike` attempts damage. The rush can attempt contact only once and stops against world collision.
+
+The Bridleshell has frontal armor, a committed straight rush and an exposed recovery. Held workers make slower forward strokes. The keeper alternates narrow overhead lanes and broad sweeps. Crossing half health interrupts the keeper into a 1.45-second opening; phase two then introduces a delayed radial slam. Health budgets are unchanged from 0.2: 64 for the small enemies and 280 for the keeper.
+
+`resolveEnemyHit` applies directional armor, vulnerability and poise before mutating HP. Breaking poise gives a bounded opening; hits cannot continually extend an existing stagger, and a short poise lock follows it. The thin pale bar under enemy vitality displays accumulated balance pressure.
+
+Player strikes use durations of 0.52, 0.58 and 0.68 seconds, with stamina costs of 12, 14 and 18. Their mechanical contact point matches their authored animation. A 40-load release lasts 0.78 seconds. Ordinary strikes permit a dodge after contact; the heavier release commits for longer. Stamina recovery waits until the current action and its short expenditure delay have ended, so holding Strike cannot sustain an unlimited chain. Sprinting also costs stamina.
+
+A normal facing brace absorbs a hit at a stamina cost. Raising the brace within 0.18 seconds of contact earns a true brace: low stamina cost, more load, an enemy interruption, and a 1.4-second opportunity for a stronger counter. Timing follows the original input press through other actions; holding Q through an attack cannot manufacture a new timed brace. A fresh brace clears older buffered strikes. Insufficient guard stamina breaks the brace, and attacks from behind still land.
 
 `resolveMovement` treats the player as a circle against world obstacles and walkable ground. Movement is subdivided to prevent a fast dodge crossing a thin obstacle. Separate horizontal axes allow sliding along walls. Ground checks include the body's edge, not only its center.
 
 Enemy time advancement is capped after a long frame so returning to a suspended tab does not fast-forward an entire fight. This is a local prototype simulation; it does not claim network determinism.
+
+## Presentation refinement · 0.3
+
+Voxel mesh generation bakes local surface occlusion into vertex colors. Human rigs articulate elbows, knees and ankles; foot targets keep boots planted in the deeper brace and release poses. The release links both hands to the actual hammer shaft. Creature windups, active attacks and recovery poses follow the combat state rather than returning to idle on a separate fixed timer.
+
+The shore uses 18 static mesh batches. Building silhouettes, paving aprons, mortar, drains and tidal rocks establish different working spaces while keeping the quest and encounter routes clear. Cloth, reeds and water add restrained environmental movement. Cooler overcast lighting and flat slate UI panels replace the earlier olive cast. A closer camera uses a small movement lead and combat pullback, while reduced motion removes camera impulses and reduces hit-stop.
 
 ## Saves
 
@@ -82,7 +98,7 @@ Official references:
 
 ## Validation and limits
 
-The automated gameplay tests cover the full work sequence with save/reload, out-of-order exploration, premature repairs, duplicate loot/deaths, invalid saves, resource bounds, fast movement against thin walls, wall sliding, body clearance at shore edges, locked enemy windups, dodging an attack arc, keeper attack range, 30/60 Hz behavior consistency, dead actors, and safe-point restoration. The existing Market Steps tests remain part of `npm test`.
+The automated gameplay tests cover the full work sequence with save/reload, out-of-order exploration, premature repairs, duplicate loot/deaths, invalid saves, resource bounds, fast movement against thin walls, wall sliding, body clearance at shore edges, locked enemy windups, dodging an attack arc, keeper lane/sweep/radial attack patterns, collision-stopped rushes, directional armor, bounded poise breaks, timed/held/exhausted guards, player action commitments, resource consumption, 30/60 Hz behavior consistency, dead actors, and safe-point restoration. The existing Market Steps tests remain part of `npm test`.
 
 Syntax checks and state tests do not establish rendering quality or a frame-rate benchmark. Browser acceptance should separately include starting a new run, mouse and keyboard play, touch controls, every objective through completion, death/recovery, save/resume, resizing, pause/focus behavior, sound settings and missing-WebGL fallback. Review both the source server and the built site under the actual GitHub Pages project path. Record browser/device and observed issues before making compatibility or performance claims.
 
@@ -109,6 +125,14 @@ The desktop script follows Siv's work order, records the gauge, collects fitting
 On 9 December 2026, the complete desktop journey passed in isolated Chromium 158.0.8127.0: all six enemies were defeated, all three fittings were recovered, the sluice was repaired, the ending was reached, and a real reload/Continue preserved completion and the defeated actors. The run produced no page or console errors. Touch acceptance separately passed at 390 × 844 and 844 × 390 with no page or console errors, including simultaneous movement/bracing and independent finger releases.
 
 These are browser acceptance results and viewport/input emulation, not physical-device performance measurements. Actual desktop game and title captures are saved in `docs/04-presentation/`. Physical iOS/Android devices and other browser engines still need compatibility and performance testing. Each successful deployment is followed by the separate hosted smoke check described above; its screenshots and JSON evidence are retained in GitHub Actions.
+
+### Refinement acceptance · 0.3
+
+The 0.3 rules suite contains 32 tests, including the current naming update’s old-save migration case. Added checks cover the committed player actions, resource conservation after rejected inputs, armor and recovery bonuses, bounded poise breaks, exact rush contact after collision, keeper phase geometry, timed guard, and awareness ranges at the authored approach points.
+
+The final desktop run on 9 December 2026 cleared all six enemies, exercised rush/stroke/overhead/sweep/slam, earned five true braces, used two dodges and ten exposed hits, completed the mission, and restored its completed save. It recorded no deaths or page/console errors. Touch acceptance passed at 390 × 844 and 844 × 390, including simultaneous movement and bracing, separate finger releases, conversations and pause. A shorter-screen camera adjustment keeps the character larger in landscape phone windows.
+
+The desktop acceptance driver now deliberately reads the attack warnings, dodges, raises timed braces, and strikes during openings. Its read-only report records blocks, true braces, dodges, exposed hits and observed attack patterns. It must earn at least one timed brace and recovery hit through ordinary input before it can accept the completed mission. Current captures use the canonical Marlbank / The Fourth Bell title; previous captures remain in the presentation archive.
 
 ## Asset provenance
 

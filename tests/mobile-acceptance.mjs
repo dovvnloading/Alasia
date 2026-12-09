@@ -138,6 +138,7 @@ try {
   results.checks.push('Touch journal, shore chart and pause/resume; simulation remained stopped while a panel was open.');
 
   await page.setViewportSize({ width: 844, height: 390 });
+  await advance(.8);
   await advance(.15);
   const landscapeBoxes = await boxes(['#joystick', '.skill-bar', '.player-panel', '.quest-tracker', '.map-cluster', '.pocket-panel']);
   for (const [name, box] of Object.entries(landscapeBoxes)) assert.ok(fullyInViewport(box, { width: 844, height: 390 }), `${name} must fit the landscape viewport.`);

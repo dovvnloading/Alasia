@@ -1,9 +1,9 @@
 {
   "name": "alasia-the-fourth-bell",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Alasia: The Fourth Bell — Marlbank playable voxel prototype",
+  "description": "Alasia: The Fourth Bell \u2014 Marlbank playable voxel prototype",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
