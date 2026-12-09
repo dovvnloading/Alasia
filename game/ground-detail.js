@@ -45,7 +45,7 @@ export function addPavingWear(batch, { x, y, z, rand }) {
   if (roll < .43) {
     const color = wet > .45 ? 0x697575 : wet < -.65 ? 0x929a94 : 0x79837f;
     stamp(batch, x + (rand() - .5) * .13, z + (rand() - .5) * .07,
-      .08 + rand() * .115, .045 + rand() * .035, angle, () => y + .004, color, rand, 6);
+      .08 + rand() * .080, .045 + rand() * .035, angle, () => y + .004, color, rand, 6);
   }
   if (roll > .83) {
     // Short, dark hairline fractures: deliberately unlike the pale stress seams.
@@ -58,7 +58,7 @@ export function addPavingWear(batch, { x, y, z, rand }) {
   }
   if (roll > .57 && roll < .75) {
     // A nick or shell fleck at the edge, not a bright collectible.
-    stamp(batch, x + (rand() - .5) * .30, z + (rand() > .5 ? .13 : -.13),
+    stamp(batch, x + (rand() - .5) * .30, z + (rand() > .5 ? .115 : -.115),
       .028 + rand() * .055, .017 + rand() * .019, angle, () => y + .008,
       pick([0x9ca49f, 0x929b97, 0x737f79], rand), rand, 4);
   }

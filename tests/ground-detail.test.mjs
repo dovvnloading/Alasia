@@ -59,7 +59,7 @@ test('paving wear stays on its individual sett and below combat indicators', () 
   assert.ok(batch.triangles.length > 200);
   for (const { points } of batch.triangles) {
     for (const [x,y,z] of points) {
-      assert.ok(Math.abs(x-2) < .29 && Math.abs(z+8) < .205);
+      assert.ok(Math.abs(x-2) < .29 && Math.abs(z+8) < .20);
       assert.ok(y > .848 && y < .86);
     }
     const [a,b,c] = points;
