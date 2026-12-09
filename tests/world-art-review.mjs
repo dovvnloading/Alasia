@@ -60,7 +60,7 @@ try{
     const page=await browser.newPage({viewport:{width:config.width,height:config.height}});
     page.on('pageerror',e=>report.errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
-    await page.route('**/world-art-review.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#a8afb6;overflow:hidden}canvas{display:block}</style></head><body></body></html>'}));
+    await page.route('**/world-art-review.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body{margin:0;background:#a8afb6;overflow:hidden}canvas{display:block}</style></head><body></body></html>'}));
     await page.goto(url+'/world-art-review.html');
     const stats=await page.evaluate(async({quality,width,height})=>{
       const THREE=await import('/game/vendor/three.module.js');
