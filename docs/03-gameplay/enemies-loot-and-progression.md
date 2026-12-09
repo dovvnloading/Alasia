@@ -64,6 +64,25 @@ A Linewright can use pylons as route points, a Shorer can catch a stroke to redi
 
 **Candidate inventory structure:** primary implement, harness, collar, two functional fittings, footwear, limited carry/salvage capacity. Final slot count must follow UX testing. Avoid constant replacement of visually iconic work tools; customize key parts while preserving each profession's silhouette.
 
+### Playable Marlbank equipment
+
+The first implemented selection is eight recoverable parts for the Shorer. Recovery is guaranteed and unique per source, not a random rarity roll: a defeated creature or freed harness is salvaged automatically, as with the existing mission iron. The work stores have two spare parts. A shell yields organic inserts, not a finished weapon. Three independent slots keep the iconic hammer and silhouette intact.
+
+| Recovered piece | Slot | Source | Benefit / cost |
+| --- | --- | --- | --- |
+| Bridleshell heel plate | Footwear | First bridleshell | Dodge 18 stamina / sprint 11 stamina per second |
+| Bridleshell joint pad | Harness | Second bridleshell | Ordinary brace costs 3 less stamina / stores 14 load |
+| Long return strop | Harness | First Held harness | True-brace window 0.24 s / true-brace load 26 |
+| Reedward return stop | Hammer | Second Held harness | Release radius 4.75 / release impact 54 |
+| South Cut draw pin | Hammer | Third Held harness | Third strike impact +10 / stamina +4 |
+| Keeper’s return yoke | Harness | South Cut keeper | True-brace load 46 / timing window 0.14 s |
+| Short work socket | Hammer | Work stores | Light strikes cost 2 less stamina / impact −4 |
+| Split-sole binding | Footwear | Work stores | Sprint 6 stamina per second / dodge 25 stamina |
+
+Stock values remain unchanged (dodge 22, sprint 9 per second, normal brace load 18, true-brace window 0.18 s and load 34, release radius 4.1 and impact 68). The folio lets players switch or restore a slot outside immediate danger and action commitment. Equipment is not a mission prerequisite and is not consumed by repairs. Existing saves recover ownership from defeated actor and collected store IDs; equipped selections are validated independently.
+
+These values are initial prototype tuning, not final campaign balance; use playtesting to evaluate whether each tradeoff earns its place.
+
 ## 5. Item design grammar
 
 Every affix/fitting is tagged to a **verb or material behavior**: **hold**, **receive**, **release**, **read**, **return**, **connect**, **sever**, **travel**, **grounded**, **fracture**. Numbers may tune performance, but the best drops alter timing, reach, geometry, or risk.

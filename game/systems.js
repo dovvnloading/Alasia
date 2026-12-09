@@ -3,6 +3,8 @@
  * No DOM, renderer, clock, storage or network dependencies belong in this file.
  */
 
+import { stockEquipment, validatedEquipment } from './equipment.js';
+
 export const SAVE_VERSION = 1;
 export const MAX_HEALTH = 100;
 export const MAX_FLASKS = 3;
@@ -24,6 +26,7 @@ export function createProgress() {
     spokeToAda: false,
     enemiesDefeated: [],
     collected: [],
+    equipment: stockEquipment(),
     checkpoint: { x: 0, z: 14 },
     health: MAX_HEALTH,
     flasks: MAX_FLASKS,
@@ -210,6 +213,7 @@ export function loadProgress(raw) {
       // Keep saves created before the island rename compatible with the same actors and pickups.
       result[key] = [...new Set(values.map(value => value.replace(/^(enemy:)?orren-(\d+)$/, '$1marlbank-$2')))];
     }
+    result.equipment = validatedEquipment(result, input.equipment);
     if (input.checkpoint !== undefined) {
       if (!input.checkpoint || !finite(input.checkpoint.x) || !finite(input.checkpoint.z)) return null;
       if (Math.abs(input.checkpoint.x) > 1000 || Math.abs(input.checkpoint.z) > 1000) return null;
@@ -418,11 +422,12 @@ export function evaluateBrace(attack, player, braceAge = Infinity) {
     || !finite(player.x) || !finite(player.z)) return failed;
   const direction = Math.atan2(attack.x - player.x, attack.z - player.z);
   if (Math.abs(angleBetween(direction, player.facing ?? 0)) > 1.4) return failed;
-  const perfect = finite(braceAge) && braceAge >= 0 && braceAge <= 0.18;
-  const cost = perfect ? 4 : Math.max(10, attack.guardDamage ?? 14);
+  const gear = player.gear ?? {};
+  const perfect = finite(braceAge) && braceAge >= 0 && braceAge <= (gear.braceWindow ?? 0.18);
+  const cost = perfect ? 4 : Math.max(4, Math.max(10, attack.guardDamage ?? 14) + (gear.guardCostDelta ?? 0));
   if (!finite(player.stamina) || player.stamina < cost) return { ...failed, guardBroken: true, staminaCost: Math.max(0, player.stamina || 0) };
   return {
-    blocked: true, perfect, guardBroken: false, staminaCost: cost, loadGain: perfect ? 34 : 18,
+    blocked: true, perfect, guardBroken: false, staminaCost: cost, loadGain: perfect ? (gear.trueLoad ?? 34) : (gear.guardLoad ?? 18),
     staggerTime: perfect ? attack.kind === 'warden' ? 0.85 : 1.05 : 0,
   };
 }
