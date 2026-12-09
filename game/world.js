@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import { addGroundDetail, addPavingWear, addTerrainSkin, weatheredSettColor, addPlankWear, addTidalTraces, addDrainDeposits, addQuayCopingWear, addFieldRemnants, addWorkRemnants } from './ground-detail.js';
+import { addGroundDetail, addTerrainSkin, weatheredSettColor, terrainColor, addPlankWear, addTidalTraces, addDrainDeposits, addQuayCopingWear, addFieldRemnants, addWorkRemnants } from './ground-detail.js';
+import { addHandSetPaving, mortarColor, soilDeposit, addCoastalBeds, addHarborVignettes, addPavingJoint } from './ground-landscape.js';
 import { createMineralMaterial, addMineralUVs } from './ground-material.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
@@ -151,6 +152,8 @@ export function createWorld(scene,{quality='high'}={}){
   const rand=seeded(473819),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:.015}),breezeMat=createBreezeMaterial(mat),ground=new Batch(),stone=new Batch(),detail=new Batch(),plants=new Batch(),north=new Batch(),colliders=[],occluders=[],animated=[];
   // Independent seed: additional art must never change existing world placement.
   const floorDetail=new Batch(),floorRand=seeded(91472),wetDetail=new Batch(),edgeRand=seeded(84713);
+  const settRand=seeded(77291),soilRand=seeded(18291),jointRand=seeded(11928);
+  let handSetStones=0,jointClusters=0;
   const mineralMat=createMineralMaterial(mat,quality),wetMat=mat.clone();wetMat.name='Still tidal puddles';wetMat.roughness=.29;
   const bounds={minX:-27,maxX:27,minZ:-39,maxZ:29};
   // Land mass is a continuous cut coastline, with strata and a gentle repaired rise.
@@ -165,14 +168,22 @@ export function createWorld(scene,{quality='high'}={}){
   for(let z=-31;z<18;z+=.48)for(let x=-17;x<16;x+=.64){
     const xx=x+(Math.floor((z+31)/.48)%2)*.30;if(!inside(xx,z)||!pathAt(xx,z)||HOUSE_SITES.some(([hx,hz,w,d])=>Math.abs(xx-hx)<w/2+.1&&Math.abs(z-hz)<d/2+.1))continue;
     const margin=pavingMargin(xx,z),v=rand(),y=GROUND(xx,z),worn=Math.sin(xx*.8-z*.51)*Math.sin(z*.44+xx*.19);
-    if(margin>-.65){const n=Math.sin(xx*.71+z*.28)+Math.sin(xx*.15-z*.50),bed=y+.023+Math.sin(xx*.5+z*.8)*.004,cc=n>.65?0x677176:n>-.4?0x6e777a:0x737b7c;ground.quad([xx-.32,bed,z-.24],[xx-.32,bed,z+.24],[xx+.32,bed,z+.24],[xx+.32,bed,z-.24],cc);}
+    if(margin>-.65){const bed=y+.023+Math.sin(xx*.5+z*.8)*.004,cc=mortarColor(xx,z);ground.quad([xx-.32,bed,z-.24],[xx-.32,bed,z+.24],[xx+.32,bed,z+.24],[xx+.32,bed,z-.24],cc);}
     if(margin<-.2||(margin<.38&&v<.50)||(margin<1.2&&worn>.58&&v<.8)){
       if(margin>-.8&&margin<1.2)for(let j=0;j<3;j++){const px=xx+Math.sin(xx*7+z*3+j*2.8)*.23,pz=z+Math.cos(z*5-xx*2+j*1.9)*.17,s=.021+(j%2)*.014,yy=y+.034;ground.triangle([px-s,yy,pz-s],[px-s*.7,yy,pz+s],[px+s,yy,pz+s*.5],j%2?0x9ca5a2:0x899392);}
       continue;
     }
-    const cc=v>.94?0xb0b2ac:v>.72?0x969e9e:v>.32?0x828b8d:0x727d81;ground.slab(xx,y+.048,z,.61+rand()*.025,.44+rand()*.025,weatheredSettColor(cc,xx,z),rand,(rand()-.5)*.030,.09);
-    // Keep the authored stairs, drains and South Cut stress seams visually distinct.
-    if(v<=.988&&!(z>=-6&&z<=0&&Math.abs(xx)<4.4)&&!(z<-21&&Math.abs(xx)<.9)&&!(z>8&&Math.abs(xx-5.3)<.6))addPavingWear(floorDetail,{x:xx,y:y+.048,z,rand:floorRand});
+    const cc=v>.94?0xb0b2ac:v>.72?0x969e9e:v>.32?0x828b8d:0x727d81;
+    const w=.61+rand()*.025,d=.44+rand()*.025,angle=(rand()-.5)*.030;
+    const protectedSurface=v>.988||(z>=-6&&z<=0&&Math.abs(xx)<4.4)||(z<-21&&Math.abs(xx)<.9)||(z>8&&Math.abs(xx-5.3)<.6);
+    if(protectedSurface){
+      ground.slab(xx,y+.048,z,w,d,weatheredSettColor(cc,xx,z),rand,angle,.09);
+    }else{
+      // Preserve precisely the eight random corner draws consumed by the old slab.
+      for(let j=0;j<8;j++)rand();
+      handSetStones+=addHandSetPaving(ground,{x:xx,y:y+.048,z,w,d,color:weatheredSettColor(cc,xx,z),angle,rand:settRand});
+      if(margin<.9&&jointRand()<.47){addPavingJoint(floorDetail,{x:xx,y,z,rand:jointRand,quality});jointClusters++;}
+    }
     if(v>.988){ground.box(xx+.08,y+.055,z+.08,.17,.014,.065,P.chalk);ground.box(xx-.12,y+.058,z-.09,.014,.012,.22,P.stoneDark,.18);}
   }
   for(const x of [-4.85,4.85])for(let z=-25;z<2;z+=.57)if(Math.sin(z*.83+x)>.12)ground.slab(x+Math.sin(z*.1)*-.8,GROUND(x,z)+.085,z,.20,.52,P.stoneLight,rand,0,.12);
@@ -245,7 +256,7 @@ export function createWorld(scene,{quality='high'}={}){
   // A shallow timber patch crosses an old pavement settlement without blocking movement.
   for(const [x,z,w,d] of [[-1.2,7.3,2.0,1.45],[2.8,15.9,1.7,1.1]]){detail.box(x,.052,z,w+.12,.025,d+.12,0x58665e);for(let zz=-d/2+.10;zz<d/2;zz+=.20){detail.box(x,.079,z+zz,w,.055,.18,rand()>.5?P.timber:P.timberLight,.025);for(const side of [-1,1])detail.box(x+side*w*.42,.111,z+zz,.026,.012,.026,P.iron);}}
   // Damp clay, shell grit and moss collect outside intact paving and never obstruct a lane.
-  for(let i=0;i<1150;i++){const x=-23+rand()*46,z=-35+rand()*53;if(!inside(x,z)||(pathAt(x,z)&&pavingMargin(x,z)>.15)||colliders.some(c=>Math.abs(x-c.x)<c.w/2+.1&&Math.abs(z-c.z)<c.d/2+.1))continue;const v=rand(),w=.24+rand()*.96,d=.20+rand()*.86,yy=GROUND(x,z)-.013;ground.quad([x-w*.5,yy,z-d*.35],[x-w*.38,yy,z+d*.5],[x+w*.5,yy,z+d*.32],[x+w*.3,yy,z-d*.5],v>.65?0x797b72:v>.30?0x656d68:0x77766e,.97);if(i%3===0)for(let j=0;j<4;j++){const xx=x+(rand()-.5)*w,zz=z+(rand()-.5)*d,s=.025+rand()*.045;ground.quad([xx-s,yy+.035,zz-s],[xx-s,yy+.035,zz+s],[xx+s,yy+.035,zz+s],[xx+s,yy+.035,zz-s],j%2?0xb0b2aa:0x939b98);}}
+  for(let i=0;i<1150;i++){const x=-23+rand()*46,z=-35+rand()*53;if(!inside(x,z)||(pathAt(x,z)&&pavingMargin(x,z)>.15)||colliders.some(c=>Math.abs(x-c.x)<c.w/2+.1&&Math.abs(z-c.z)<c.d/2+.1))continue;const v=rand(),w=.24+rand()*.96,d=.20+rand()*.86,yy=GROUND(x,z)-.013;if(inside(x-w*.5,z-d*.5)&&inside(x+w*.5,z+d*.5)&&Math.abs(z)>d*.6&&Math.abs(z+6)>d*.6)soilDeposit(ground,{x,z,rx:w*.55,rz:d*.55,angle:soilRand()*6.283,baseY:-.013,heightAt:GROUND,baseColor:terrainColor,color:v>.65?0x837e65:v>.30?0x5a6c59:0x77745f,rand:soilRand});if(i%3===0)for(let j=0;j<4;j++){const xx=x+(rand()-.5)*w,zz=z+(rand()-.5)*d,s=.025+rand()*.045;ground.quad([xx-s,yy+.035,zz-s],[xx-s,yy+.035,zz+s],[xx+s,yy+.035,zz+s],[xx+s,yy+.035,zz-s],j%2?0xb0b2aa:0x939b98);}}
   for(const [x,z] of [[-13.4,3.7],[-6.5,3.7],[-13.4,7.8],[5.5,5.0],[12.6,3.1],[12.6,9.0],[-17.8,-10.7],[11.8,-14.0],[-16.0,-24.8],[10.3,-32.0]]){
     for(let j=0;j<34;j++){const a=rand()*6.283,r=Math.sqrt(rand())*.60,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,yy=GROUND(xx,zz)+.08+(1-r)*rand()*.45;plants.box(xx,yy,zz,.12+rand()*.14,.08+rand()*.14,.12+rand()*.14,rand()>.48?0x7b896c:0x65765f);if(j%7===0){plants.box(xx,yy+.18,zz,.025,.30,.025,0x7e896a);plants.box(xx,yy+.34,zz,.10,.06,.10,0xaaa88a);}}
   }
@@ -297,16 +308,21 @@ export function createWorld(scene,{quality='high'}={}){
   groundOptions.exclusions.push(...fields.reserved);
   const work=addWorkRemnants(floorDetail,{...groundOptions,rand:seeded(52319)});
   groundOptions.exclusions.push(...work.reserved);
+  const vignettes=addHarborVignettes(floorDetail,{...groundOptions,rand:seeded(31991)});
+  groundOptions.exclusions.push(...vignettes.reserved);
+  const beds=addCoastalBeds(floorDetail,{...groundOptions,rand:seeded(22479)});
+  // Plants are visual ground cover; do not exclude entire areas from the lower-level shell scatter.
   const groundDetail=addGroundDetail(floorDetail,{...groundOptions,rand:floorRand});
-  Object.assign(groundDetail,fields.stats,work.stats,addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
+  Object.assign(groundDetail,fields.stats,work.stats,vignettes.stats,beds.stats,{handSetStones,jointClusters},addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
   groundDetail.terrainTriangles=terrainTriangles;
+  groundDetail.surfaceTriangles=ground.indices.length/3;
   groundDetail.wetTriangles=wetDetail.indices.length/3;
   groundDetail.triangles=floorDetail.indices.length/3+groundDetail.wetTriangles;
   if(groundDetail.wetTriangles)scene.add(wetDetail.mesh('Still water in tidal hollows',wetMat,false));
   scene.add(floorDetail.mesh('Ground detail — tidal silt, worn setts, jetty wear and reed shoots',mat,false));
   // Worn survey signs are physically set into their streets.
   addSign(scene,-10,3.0,7.65,'Low Quay');addSign(scene,9.2,3.35,8.78,'Marlbank stores');addSign(scene,0,5.37,-30.88,'South Cut');
-  const mineralGround=ground.mesh('Broken paving aprons, damp mortar and shell grit',mineralMat,false);addMineralUVs(mineralGround.geometry);
+  const mineralGround=ground.mesh('Broken paving aprons, damp mortar and shell grit',mineralMat,false);addMineralUVs(mineralGround.geometry,2.9);
   scene.add(mineralGround,stone.mesh('Coastal masonry, survey steps and fractured mineral strata',mat),detail.mesh('Working harbour props, fishing bench, rope and timber',mat),plants.mesh('Wind-stirred willows, drying cloth and shore planting',breezeMat),north.mesh('South Cut tidal machine and load-bearing piers',mat));
   const sea=createSea(scene,quality),foam=createSurf(scene);
   // Distant rock shoulders keep the horizon inhabited without adding collision obligations.

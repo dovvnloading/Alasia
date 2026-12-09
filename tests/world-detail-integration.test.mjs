@@ -16,7 +16,7 @@ test('mineral textures are deterministic, periodic and subdued',()=>{
   const colors=new Set(),heights=new Set();
   for(let i=0;i<a.albedo.length;i+=4){
     const c=a.albedo[i],h=a.relief[i];
-    assert.ok(c>=195 && c<=255 && h>=70 && h<=245);
+    assert.ok(c>=150 && c<=255 && h>=35 && h<=245);
     assert.equal(c,a.albedo[i+1]);assert.equal(c,a.albedo[i+2]);
     assert.equal(a.albedo[i+3],255);assert.equal(a.relief[i+3],255);
     colors.add(c);heights.add(h);
@@ -24,14 +24,14 @@ test('mineral textures are deterministic, periodic and subdued',()=>{
   assert.ok(colors.size>20 && heights.size>30);
   const base=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96});
   const mat=createMineralMaterial(base,'balanced');
-  assert.equal(mat.map.image.width,128);
+  assert.equal(mat.map.image.width,256);
   assert.equal(mat.map.wrapS,THREE.RepeatWrapping);
   assert.equal(mat.map.wrapT,THREE.RepeatWrapping);
   assert.equal(mat.map.minFilter,THREE.LinearMipmapLinearFilter);
   assert.equal(mat.map.generateMipmaps,true);
   assert.equal(mat.map.colorSpace,THREE.NoColorSpace);
   assert.equal(mat.roughnessMap,mat.map);
-  assert.equal(mat.bumpMap.image.width,128);
+  assert.equal(mat.bumpMap.image.width,256);
   assert.equal(base.map,null,'shared prop material must not be modified');
   const geometry=new THREE.BoxGeometry(2,1,2);
   addMineralUVs(geometry);
@@ -69,7 +69,7 @@ function snapshot(quality) {
     assert.ok(Number.isFinite(geometry.boundingSphere.radius));
     const ground=scene.children.find(m=>m.name.startsWith('Broken paving aprons'));
     assert.ok(ground.material.bumpMap && ground.material.map);
-    assert.equal(ground.material.map.image.width,quality==='high'?256:128);
+    assert.equal(ground.material.map.image.width,quality==='high'?512:256);
     assert.equal(ground.geometry.attributes.position.count,ground.geometry.attributes.uv.count);
     for(const obj of scene.children){
       for(const attr of Object.values(obj.geometry?.attributes||{})){
@@ -78,7 +78,11 @@ function snapshot(quality) {
     }
     assert.ok(stats.terrainTriangles>1000 && stats.terrainTriangles<1500);
     assert.ok(stats.pools>0 && stats.runnels>0);
-    assert.ok(stats.fragments>500 && stats.tufts>20);
+    assert.ok(stats.fragments>450 && stats.tufts>20);
+    assert.ok(stats.handSetStones>1600 && stats.jointClusters>30);
+    assert.ok(stats.grassClumps>80 && stats.beds>5);
+    assert.ok(stats.netMats+stats.cargoPatches+stats.reedMats+stats.stoneRepairs>2);
+    assert.ok(stats.surfaceTriangles<100000);
     assert.ok(stats.fieldRows>=16 && stats.fieldSegments>100 && stats.stubble>30);
     assert.ok(stats.nets>0 && stats.pottery>0 && stats.reedBundles>0 && stats.repairKits>0);
     world.setMechanismState('gauge');
@@ -108,9 +112,9 @@ function snapshot(quality) {
 
 test('Marlbank ground dressing builds bounded real meshes at both quality settings',()=>{
   const high=snapshot('high'),balanced=snapshot('balanced');
-  assert.ok(high.stats.triangles<40000);
-  assert.ok(balanced.stats.triangles<30000);
-  assert.ok(balanced.stats.triangles<high.stats.triangles*.8);
+  assert.ok(high.stats.triangles<75000);
+  assert.ok(balanced.stats.triangles<45000);
+  assert.ok(balanced.stats.triangles<high.stats.triangles*.85);
   assert.equal(high.colliders.length,78);
   assert.deepEqual(high.spawn,{x:0,z:14});
   for(const key of ['spawn','bounds','colliders','enemySpawns','interactables','landmarks']){

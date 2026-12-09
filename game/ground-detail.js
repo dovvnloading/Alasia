@@ -143,9 +143,10 @@ export function addGroundDetail(batch, {
     if (allowed(x, z, radius)) {
       const color = reedward || field > .75 ? pick(moss, rand) : pick(mud, rand);
       stamp(batch, x, z, radius, radius * (.48 + rand() * .35), angle,
-        (px, pz) => heightAt(px, pz) + .006, color, rand, 9);
+        (px, pz) => heightAt(px, pz) + .006, mixColor(terrainColor(x,z),color,.45), rand, 9);
+      // Avoid high-contrast target-like rings: blend the inner silt into its bed.
       stamp(batch, x, z, radius * .53, radius * .32, angle + .2,
-        (px, pz) => heightAt(px, pz) + .010, reedward ? 0x65746a : 0x626c6b, rand, 7);
+        (px, pz) => heightAt(px, pz) + .010, mixColor(terrainColor(x,z),reedward ? 0x526a52 : 0x5a655d,.49), rand, 7);
       stats.patches++;
     }
     // Shells near the salt line, angular spalls inland; gather rather than sprinkle.
@@ -193,10 +194,10 @@ export function terrainColor(x, z) {
   const lowQuay = smooth(4, 17, z);
   const reedward = smooth(9, 18, x) * (1 - smooth(1, 9, z)) * smooth(-20, -8, z);
   const upland = 1 - smooth(-24, -11, z);
-  let color = mixColor(0x626c6b, 0x7c7b70, mottled);
-  color = mixColor(color, 0x7a7a70, upland * (.28 + clay * .27));
+  let color = mixColor(0x4b6055, 0x877a62, mottled);
+  color = mixColor(color, 0x8a7b61, upland * (.28 + clay * .27));
   color = mixColor(color, 0x616f71, lowQuay * (.38 + clay * .22));
-  color = mixColor(color, 0x657568, reedward * (.45 + clay * .28));
+  color = mixColor(color, 0x536e52, reedward * (.45 + clay * .28));
   return mixColor(color, 0x777d74, (.5 + .5 * Math.sin(x * 1.25 + z * .79)) * .09);
 }
 

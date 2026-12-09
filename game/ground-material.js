@@ -23,8 +23,8 @@ export function sampleMineral(u,v) {
   const clouds=noise(u,v,5,31),grain=noise(u,v,23,72),grit=noise(u,v,71,12);
   const pitting=noise(u,v,121,58);
   const fracture=1-Math.min(1,Math.abs(noise(u,v,13,97)-.5)*19);
-  const height=.48+clouds*.13+grain*.19+grit*.14-fracture*.10-pitting*.07;
-  const color=.83+clouds*.075+grain*.06+grit*.055-fracture*.045;
+  const height=.43+clouds*.16+grain*.22+grit*.18-fracture*.16-pitting*.12;
+  const color=.69+clouds*.12+grain*.10+grit*.085-fracture*.10-pitting*.035;
   return {color:byte(color),height:byte(height)};
 }
 
@@ -50,13 +50,13 @@ function mineralTexture(bytes,size) {
   return t;
 }
 export function createMineralMaterial(base,quality) {
-  const {albedo,relief,size}=buildMineralMaps(quality==='balanced'?128:256);
+  const {albedo,relief,size}=buildMineralMaps(quality==='balanced'?256:512);
   const mat=base.clone();
   mat.name='Marlbank mineral surface — mottling, grit, shallow relief';
   mat.map=mineralTexture(albedo,size);
   mat.roughnessMap=mat.map;
   mat.bumpMap=mineralTexture(relief,size);
-  mat.bumpScale=quality==='balanced'?.018:.028;
+  mat.bumpScale=quality==='balanced'?.035:.052;
   return mat;
 }
 
