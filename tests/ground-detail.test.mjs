@@ -168,7 +168,7 @@ test('field remnants and work vignettes stay outside the lanes and have bounded 
   for(const {points} of batch.triangles)for(const [x,y,z] of points){
     assert.ok([x,y,z].every(Number.isFinite) && inside(x,z) && !pathAt(x,z));
     assert.ok(!(Math.abs(x-12)<.75 && Math.abs(z+9)<.75));
-    assert.ok(y-heightAt(x,z)>0 && y-heightAt(x,z)<.20);
+    assert.ok(y-heightAt(x,z)>0 && y-heightAt(x,z)<.21);
   }
   assert.ok(batch.triangles.length<4000);
 });

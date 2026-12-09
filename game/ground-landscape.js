@@ -55,9 +55,8 @@ function stone(batch,{x,y,z,w,d,color,angle,rand,broken=false}){
   // Dark, narrow surface fractures on select large slabs, clipped to the inner top.
   if(broken){
     const a=world(-w*.30,-d*.17,.004),b=world(-w*.06,d*.04,.004),c=world(w*.24,-d*.11,.004);
-    const edge=p=>[p[0]+.008*cs,p[1],p[2]-.008*sn];
-    batch.quad(a,b,edge(b),edge(a),0x545e5d);
-    batch.quad(b,c,edge(c),edge(b),0x56615e);
+    flatRibbon(batch,[a[0],a[2]],[b[0],b[2]],.011,()=>y+.004,0x545e5d);
+    flatRibbon(batch,[b[0],b[2]],[c[0],c[2]],.009,()=>y+.004,0x56615e);
   }
 }
 
@@ -269,4 +268,158 @@ export function addPavingJoint(batch,{x,z,y,rand,quality}){
     const px=x+(rand()-.5)*.45,pz=z+.215+(rand()-.5)*.022,r=.018+rand()*.04;
     pebble(batch,px,pz,r,()=>y+.025,rand,pick([0x687960,0x83906b,0x95967d,0x777e75],rand));
   }
+}
+
+
+// Fleshy coastal rosettes and curved grass blades replace the former vertical
+// cuboids. A compact blade mesh needs less geometry than a stack of boxes.
+export function naturalTuft(batch,{x,z,scale,rand,heightAt,seedHeads=false,quality='high'}){
+  const n=quality==='balanced'?4:6,reed=rand()>.76;
+  const colors=reed?[0x8c8865,0x99936d,0x747d5c]:[0x637b56,0x788961,0x8a9268,0x566b51];
+  const y=heightAt(x,z);
+  for(let j=0;j<n;j++){
+    const a=rand()*TAU,h=scale*(.72+rand()*.68),r=rand()*.085;
+    blade(batch,x+Math.cos(a)*r,z+Math.sin(a)*r,y+.009,a,.025+rand()*.035,h,.07+rand()*.12,pick(colors,rand));
+  }
+  if(seedHeads){
+    for(let j=0;j<2;j++){
+      const a=rand()*TAU,px=x+Math.cos(a)*.055,pz=z+Math.sin(a)*.055,h=.23+rand()*.14;
+      blade(batch,px,pz,y+.01,a,.019,h,.04,0x7e815d);
+      const dx=Math.cos(a)*.036,dz=Math.sin(a)*.036;
+      const p=[px+dx,y+h-.025,pz+dz],q=[px+dx,y+h+.035,pz+dz];
+      batch.triangle([p[0]-.024,p[1],p[2]],q,[p[0]+.024,p[1],p[2]],0xa79f78);
+      batch.triangle([p[0]+.024,p[1],p[2]],q,[p[0]-.024,p[1],p[2]],0xa79f78);
+      batch.triangle([p[0],p[1],p[2]-.024],q,[p[0],p[1],p[2]+.024],0xa79f78);
+      batch.triangle([p[0],p[1],p[2]+.024],q,[p[0],p[1],p[2]-.024],0xa79f78);
+    }
+  }
+}
+
+// Full-width raised, weathered coping stones. Each block keeps its existing
+// dimensions and top elevation, with bevels and subtle per-face colour changes.
+export function addQuayCap(batch,{x,z,y,w,d,h,rand}){
+  const color=pick([0x89958e,0x9b9e91,0x7d8b86,0xa4a597,0x94998c],rand);
+  const corners=[[-1,-1],[-1,1],[1,1],[1,-1]];
+  const lower=corners.map(([u,v])=>[x+u*w*.5,y-h,z+v*d*.5]);
+  const shoulder=corners.map(([u,v])=>[x+u*(w*.5-.010),y-.033,z+v*(d*.5-.010)]);
+  const top=corners.map(([u,v])=>[x+u*(w*.5-.045-rand()*.014),y,z+v*(d*.5-.048-rand()*.014)]);
+  const c=[x,y+.001,z];
+  for(let j=0;j<4;j++){
+    const k=(j+1)%4;
+    batch.quad(lower[j],lower[k],shoulder[k],shoulder[j],mix(color,0x5e6b66,.25),.84);
+    batch.quad(shoulder[j],shoulder[k],top[k],top[j],color,.93);
+    batch.triangle(c,top[j],top[k],color,.95+rand()*.07);
+  }
+}
+
+// Tidal band on the *outer* face of the masonry. Offsets are small, algae
+// streaks hug the actual wall surface, shell colonies sit between stone courses.
+export function addQuayFace(batch,{x,z,y,rand,quality}){
+  // Actual quay wall front is at z+0.29; coping extends slightly beyond it.
+  const face=z+.294;
+  for(let j=0;j<(quality==='balanced'?3:6);j++){
+    const px=x+(rand()-.5)*.61,top=y-.13-rand()*.16,len=.07+rand()*.15;
+    const ww=.035+rand()*.055, bottom=top-len;
+    const cc=pick([0x61736b,0x52675e,0x798376,0x6b796d],rand);
+    const a=[px-ww*.5,bottom,face],b=[px+ww*.42,bottom+.025,face],c=[px+ww*.28,top,face],d=[px-ww*.46,top-.022,face];
+    batch.quad(a,b,c,d,cc);
+  }
+  // Discrete barnacle clusters on the damp band, without bright magical cues.
+  if(rand()<.72)for(let j=0;j<(quality==='balanced'?3:6);j++){
+    const px=x+(rand()-.5)*.53,py=y-.30+(rand()-.5)*.15,s=.018+rand()*.022;
+    const a=[px-s,py-s,face],b=[px+s,py-s,face],c=[px+s,py+s,face],d=[px-s,py+s,face],p=[px,py,face+.018];
+    const cc=pick([0xa3aa9a,0x9da596,0x7f8b81],rand);
+    batch.triangle(a,b,p,cc,.81);batch.triangle(b,c,p,cc);batch.triangle(c,d,p,cc);batch.triangle(d,a,p,cc,.86);
+  }
+}
+
+// Ground-level working objects along the paved apron's outside edges. All
+// footprints are deliberately low, away from the main lane and objective sites.
+export function addApronDetails(batch,options){
+  const {heightAt,rand,quality='high',pathAt,pavingMargin}=options;
+  const sites=[
+    [-12.8,12.3,'rope'],[-11.7,10.1,'fish'],[-14.8,14.7,'fish'],[-13.5,16.5,'rope'],
+    [12.4,12.4,'cargo'],[12.1,16.6,'rope'],[14.1,11.6,'cargo'],[8.7,10.6,'cargo'],
+    [-7.6,8.5,'repair'],[7.6,8.8,'repair'],[-10.2,3.0,'repair'],[13.2,2.3,'rope']
+  ];
+  const stats={apronClusters:0,ropeGear:0,fishBoards:0,cargoGear:0,repairTools:0},reserved=[];
+  for(const [cx,cz,kind] of sites){
+    let place;
+    for(let k=0;k<24;k++){
+      const x=cx+(rand()-.5)*2.4,z=cz+(rand()-.5)*2.4;
+      if(Math.abs(x)<6.8||z>17.1||z<.6||!pathAt(x,z)||pavingMargin(x,z)<-.28)continue;
+      if(clear({...options,exclusions:[...(options.exclusions||[]),...reserved]},x,z,.64,false)){
+        place={x,z};break;
+      }
+    }
+    if(!place)continue;
+    const {x,z}=place,a=rand()*TAU,cs=Math.cos(a),sn=Math.sin(a);
+    const p=(u,v)=>[x+u*cs-v*sn,z+u*sn+v*cs];
+    const surface=(px,pz)=>heightAt(px,pz)+.062;
+    // Dark contact rectangle with a few rough edges integrates the low props
+    // with the stones. No circular interaction-shaped marks.
+    if(kind==='rope'){
+      const colors=[0x9f9175,0x84775f,0xb09f7f];
+      for(let i=0;i<4;i++){
+        const r=.12+i*.051;
+        for(let j=0;j<22;j++){
+          const u=j*TAU/22,v=(j+1)*TAU/22;
+          flatRibbon(batch,p(-.09+r*Math.cos(u),r*Math.sin(u)*.81),p(-.09+r*Math.cos(v),r*Math.sin(v)*.81),.044,(px,pz)=>surface(px,pz)+.016,pick(colors,rand));
+        }
+      }
+      flatRibbon(batch,p(.18,.06),p(.48,.25),.045,(px,pz)=>surface(px,pz)+.013,0x9f9175);
+      for(let j=0;j<3;j++){
+        const [px,pz]=p(.25+j*.087,-.18);
+        pebble(batch,px,pz,.058,surface,rand,0x717f79);
+      }
+      stats.ropeGear++;
+    }else if(kind==='fish'){
+      for(let j=0;j<4;j++){
+        const [px,pz]=p(0,-.25+j*.16);
+        batch.box(px,surface(px,pz)+.032,pz,.95,.055,.142,j%2?0x8c7a61:0x9b8b70,-a);
+      }
+      // Small tapered fish silhouettes, tails and muted silver bodies.
+      for(let j=0;j<(quality==='balanced'?4:6);j++){
+        const u=-.34+j*.13,v=(j%2)*.17-.10;
+        const pt=(du,dv,h)=>{const [px,pz]=p(u+du,v+dv);return [px,surface(px,pz)+h,pz];};
+        const l=pt(-.048,-.12,.072),r=pt(.048,-.12,.072),tail=pt(0,.14,.074),peak=pt(0,-.04,.100);
+        batch.triangle(l,tail,peak,0x899d97);batch.triangle(tail,r,peak,0x657e7c);
+        batch.triangle(r,l,peak,0x9aaca3);
+        batch.triangle(pt(-.052,.18,.072),pt(.052,.18,.072),tail,0x6e8480);
+      }
+      stats.fishBoards++;
+    }else if(kind==='cargo'){
+      for(let j=0;j<5;j++){
+        const [px,pz]=p(0,-.32+j*.145);
+        batch.box(px,surface(px,pz)+.030,pz,.99,.053,.13,pick([0x978368,0x756753,0x897963],rand),-a);
+      }
+      // A small folded patch of waxed cloth and cross straps, never a loot marker.
+      const [px,pz]=p(-.19,.02);batch.box(px,surface(px,pz)+.086,pz,.45,.055,.43,0x878e77,-a);
+      for(const side of [-1,1]){
+        const [qx,qz]=p(-.19+side*.13,.02);batch.box(qx,surface(qx,qz)+.120,qz,.038,.014,.45,0xa29b83,-a);
+      }
+      for(let j=0;j<4;j++){
+        const [px,pz]=p(.25+(rand()-.5)*.24,-.1+j*.10);
+        batch.box(px,surface(px,pz)+.07,pz,.14,.026,.036,0x777c74,-a+.35*j);
+      }
+      stats.cargoGear++;
+    }else{
+      const [px,pz]=p(-.08,.04);
+      batch.box(px,surface(px,pz)+.025,pz,.70,.05,.49,0x807967,-a);
+      for(let j=0;j<3;j++){
+        const [px,pz]=p(-.22+j*.18,.03);
+        batch.box(px,surface(px,pz)+.066,pz,.05,.032,.34,0x9b8a70,-a+.18);
+        const [hx,hz]=p(-.22+j*.18,-.14);
+        batch.box(hx,surface(hx,hz)+.075,hz,.12,.056,.10,0x4e5e5c,-a+.18);
+      }
+      for(let j=0;j<5;j++){
+        const [px,pz]=p((rand()-.5)*.8,.29);
+        pebble(batch,px,pz,.045+rand()*.026,surface,rand,0x93998c);
+      }
+      stats.repairTools++;
+    }
+    stats.apronClusters++;
+    reserved.push({x,z,w:1.28,d:1.28});
+  }
+  return {stats,reserved};
 }

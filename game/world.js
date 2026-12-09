@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import { addGroundDetail, addTerrainSkin, weatheredSettColor, terrainColor, addPlankWear, addTidalTraces, addDrainDeposits, addQuayCopingWear, addFieldRemnants, addWorkRemnants } from './ground-detail.js';
-import { addHandSetPaving, mortarColor, soilDeposit, addCoastalBeds, addHarborVignettes, addPavingJoint } from './ground-landscape.js';
+import { addGroundDetail, addTerrainSkin, weatheredSettColor, terrainColor, addPlankWear, addTidalTraces, addDrainDeposits, addFieldRemnants, addWorkRemnants } from './ground-detail.js';
+import { addHandSetPaving, mortarColor, soilDeposit, addCoastalBeds, addHarborVignettes, addPavingJoint, naturalTuft, addQuayCap, addQuayFace, addApronDetails } from './ground-landscape.js';
 import { createMineralMaterial, addMineralUVs } from './ground-material.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
@@ -152,7 +152,7 @@ export function createWorld(scene,{quality='high'}={}){
   const rand=seeded(473819),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:.015}),breezeMat=createBreezeMaterial(mat),ground=new Batch(),stone=new Batch(),detail=new Batch(),plants=new Batch(),north=new Batch(),colliders=[],occluders=[],animated=[];
   // Independent seed: additional art must never change existing world placement.
   const floorDetail=new Batch(),floorRand=seeded(91472),wetDetail=new Batch(),edgeRand=seeded(84713);
-  const settRand=seeded(77291),soilRand=seeded(18291),jointRand=seeded(11928);
+  const settRand=seeded(77291),soilRand=seeded(18291),jointRand=seeded(11928),tuftRand=seeded(51333),quayRand=seeded(85319);
   let handSetStones=0,jointClusters=0;
   const mineralMat=createMineralMaterial(mat,quality),wetMat=mat.clone();wetMat.name='Still tidal puddles';wetMat.roughness=.29;
   const bounds={minX:-27,maxX:27,minZ:-39,maxZ:29};
@@ -193,7 +193,7 @@ export function createWorld(scene,{quality='high'}={}){
   for(let i=0;i<6;i++){const z=-.5-i*.9,y=GROUND(0,z);ground.box(-.3,y-.035,z,7.8,.17,.86,i%2?P.stone:P.stoneLight);for(const x of [-4.45,4.05])stone.box(x,y+.24,z,.48,.55,.88,P.stone);}
   for(const x of [-4.45,4.05]){stone.box(x,.70,-4.1,.51,.07,2.9,P.chalk);stone.box(x,.49,-1.0,.51,.07,1.4,P.chalk);}
   // Quay wall, tie posts and flood marks.
-  for(let x=-14.5;x<14.5;x+=.74){if(x>-12&&x<-8)continue;stone.box(x,-.28,18.2,.70,.53,.58,P.stone);stone.box(x,.04,18.2,.73,.16,.72,P.stoneLight);addQuayCopingWear(floorDetail,{x,z:18.2,y:.12,rand:edgeRand});if(Math.round(x*100)%3===0)stone.box(x,-.44,18.52,.42,.035,.02,P.chalk);}
+  for(let x=-14.5;x<14.5;x+=.74){if(x>-12&&x<-8)continue;stone.box(x,-.28,18.2,.70,.53,.58,P.stone);addQuayCap(stone,{x,z:18.2,y:.12,w:.73,d:.72,h:.16,rand:quayRand});addQuayFace(floorDetail,{x,z:18.2,y:0,rand:quayRand,quality});if(Math.round(x*100)%3===0)stone.box(x,-.44,18.52,.42,.035,.02,P.chalk);}
   for(const x of [-14.5,-6,1.5,6.8,15]){const z=17.3;colliders.push({x,z,w:.38,d:.38});detail.box(x,.52,z,.28,1.12,.29,P.timberDark);detail.box(x,1.13,z,.34,.10,.36,P.timberLight);for(let i=0;i<5;i++)detail.box(x,.48+i*.065,z,.33,.037,.34,0xa79f86);}
   rope(detail,[-6,1.0,17.3],[1.5,1.0,17.3],.40);rope(detail,[1.5,1.0,17.3],[6.8,1.0,17.3],.34);
   // A small hauling capstan ties the eastern cargo apron to its hoist and mooring posts.
@@ -286,7 +286,7 @@ export function createWorld(scene,{quality='high'}={}){
   for(const [x,z] of [[-5.1,12.1],[4.9,1.5],[-5.6,-15.1],[7.2,-22.4],[-8.9,-25.6]]){const y=GROUND(x,z);detail.box(x,y+1.3,z,.13,2.6,.13,P.timberDark);detail.box(x+.23,y+2.51,z,.58,.1,.12,P.timberDark);lantern(detail,x+.40,y+1.7,z);colliders.push({x,z,w:.35,d:.35});}
   // Willows and shore growth occupy margins, so silhouettes frame rather than hide combat.
   for(const [x,z,s] of [[-17,13,.82],[17,13,.88],[-19,-8,.9],[19,-2,.82],[-20,-26,1.05],[20,-25,.9],[10,-34,.9],[-9,-34,.77]]){makeWillow(plants,x,z,s,rand);colliders.push({x,z,w:.70*s,d:.70*s});}
-  for(let i=0;i<630;i++){const x=-23+rand()*46,z=-35+rand()*52;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w*.65&&Math.abs(c.z-z)<c.d*.65))continue;const y=GROUND(x,z),s=.12+rand()*.13;for(let j=0;j<3;j++)plants.box(x+(rand()-.5)*.25,y+s*.7,z+(rand()-.5)*.25,.065,s*(.9+rand()),.06,rand()>.5?P.grass:0x8b9276);if(i%5===0){plants.box(x+.07,y+.28,z,.035,.4,.035,0x7a846d);plants.box(x+.07,y+.50,z,.12,.09,.12,0xb3b39a);}}
+  for(let i=0;i<630;i++){const x=-23+rand()*46,z=-35+rand()*52;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w*.65&&Math.abs(c.z-z)<c.d*.65))continue;const s=.12+rand()*.13;for(let j=0;j<12;j++)rand();naturalTuft(plants,{x,z,scale:s*1.36,rand:tuftRand,heightAt:GROUND,seedHeads:i%5===0,quality});}
   for(let i=0;i<85;i++){const a=rand()*Math.PI*2,r=17+rand()*7,x=Math.sin(a)*r,z=-9+Math.cos(a)*r;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w/2+1&&Math.abs(c.z-z)<c.d/2+1))continue;const s=.28+rand()*.65;rock(stone,x,GROUND(x,z)-.08,z,s,rand,rand()>.5?P.stoneDark:P.stone);if(s>.4)colliders.push({x,z,w:s*1.16,d:s*1.16});}
   // Fill the exposed margins only after all existing colliders have been authored.
   const groundOptions={
@@ -310,10 +310,12 @@ export function createWorld(scene,{quality='high'}={}){
   groundOptions.exclusions.push(...work.reserved);
   const vignettes=addHarborVignettes(floorDetail,{...groundOptions,rand:seeded(31991)});
   groundOptions.exclusions.push(...vignettes.reserved);
+  const apron=addApronDetails(floorDetail,{...groundOptions,rand:seeded(91129)});
+  groundOptions.exclusions.push(...apron.reserved);
   const beds=addCoastalBeds(floorDetail,{...groundOptions,rand:seeded(22479)});
   // Plants are visual ground cover; do not exclude entire areas from the lower-level shell scatter.
-  const groundDetail=addGroundDetail(floorDetail,{...groundOptions,rand:floorRand});
-  Object.assign(groundDetail,fields.stats,work.stats,vignettes.stats,beds.stats,{handSetStones,jointClusters},addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
+  const groundDetail=addGroundDetail(floorDetail,{...groundOptions,rand:floorRand,paintPatch:patch=>soilDeposit(ground,{...patch,baseY:.006,heightAt:GROUND,baseColor:terrainColor})});
+  Object.assign(groundDetail,fields.stats,work.stats,vignettes.stats,apron.stats,beds.stats,{handSetStones,jointClusters},addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
   groundDetail.terrainTriangles=terrainTriangles;
   groundDetail.surfaceTriangles=ground.indices.length/3;
   groundDetail.wetTriangles=wetDetail.indices.length/3;

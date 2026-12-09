@@ -109,7 +109,7 @@ function tuft(batch, x, z, surface, rand) {
 // footprint at the shore, paved lanes, obstacles and authored feature footprints.
 export function addGroundDetail(batch, {
   shore, inside, heightAt, pathAt, pavingMargin, colliders, exclusions = [],
-  surfaceBreaks = [], quality = 'high', rand
+  surfaceBreaks = [], quality = 'high', rand, paintPatch = null
 }) {
   const step = quality === 'balanced' ? 1.9 : 1.45;
   const minX = Math.min(...shore.map(p => p[0])), maxX = Math.max(...shore.map(p => p[0]));
@@ -142,11 +142,12 @@ export function addGroundDetail(batch, {
     // Metre-scale damp clay and silt islands beneath the centimetre-scale detail.
     if (allowed(x, z, radius)) {
       const color = reedward || field > .75 ? pick(moss, rand) : pick(mud, rand);
-      stamp(batch, x, z, radius, radius * (.48 + rand() * .35), angle,
-        (px, pz) => heightAt(px, pz) + .006, mixColor(terrainColor(x,z),color,.45), rand, 9);
-      // Avoid high-contrast target-like rings: blend the inner silt into its bed.
-      stamp(batch, x, z, radius * .53, radius * .32, angle + .2,
-        (px, pz) => heightAt(px, pz) + .010, mixColor(terrainColor(x,z),reedward ? 0x526a52 : 0x5a655d,.49), rand, 7);
+      const rz=radius*(.48+rand()*.35);
+      if(paintPatch)paintPatch({x,z,rx:radius,rz,angle,color,rand});
+      else{
+        stamp(batch,x,z,radius,rz,angle,(px,pz)=>heightAt(px,pz)+.006,mixColor(terrainColor(x,z),color,.45),rand,9);
+        stamp(batch,x,z,radius*.53,radius*.32,angle+.2,(px,pz)=>heightAt(px,pz)+.010,mixColor(terrainColor(x,z),reedward?0x526a52:0x5a655d,.49),rand,7);
+      }
       stats.patches++;
     }
     // Shells near the salt line, angular spalls inland; gather rather than sprinkle.
@@ -393,18 +394,25 @@ export function addFieldRemnants(batch, options) {
       for(let u=-site.w/2+.24;u<site.w/2-.18;u+=.43){
         const [x,z]=point(u,v+.045*Math.sin(u*1.9));
         if(!shoulderClear(options,x,z,.34))continue;
-        const a=point(u-.215,v),b=point(u+.215,v+.025*Math.sin(u*2));
-        ribbon(batch,a,b,.18,(px,pz)=>heightAt(px,pz)+.024,0x58665e);
-        const c=point(u-.205,v+.16),d=point(u+.205,v+.16);
-        ribbon(batch,c,d,.105,(px,pz)=>heightAt(px,pz)+.032,0x817d6c);
+        // Actual raised, weathered furrow profile, rather than flat coloured strips.
+        const row=[[-.17,.021],[-.10,.057],[-.035,.103],[.055,.088],[.12,.038],[.18,.021]];
+        const ends=row.map(([dv,h])=>{
+          const a=point(u-.218,v+dv),b=point(u+.218,v+dv+.025*Math.sin(u*2));
+          return [[a[0],heightAt(...a)+h,a[1]],[b[0],heightAt(...b)+h,b[1]]];
+        });
+        const rowColors=[0x56645a,0x77725d,0x928268,0x7f765f,0x5d6a5b];
+        for(let j=0;j<ends.length-1;j++){
+          const [a,b]=ends[j],[c,d]=ends[j+1];
+          batch.quad(a,c,d,b,rowColors[j],.91+rand()*.09);
+        }
         stats.fieldSegments++;drawn=true;
         reserved.push({x,z,w:.46,d:.46});
-        if(rand()<(quality==='balanced'?.30:.57)){
-          const [px,pz]=point(u+(rand()-.5)*.20,v+.16);
-          for(let j=0;j<3;j++){
-            const angle=rand()*TAU,dx=Math.cos(angle),dz=Math.sin(angle),y=heightAt(px,pz)+.035;
-            const a=[px-dz*.014,y,pz+dx*.014],b=[px+dz*.014,y,pz-dx*.014],c=[px+dx*.045,y+.065+rand()*.065,pz+dz*.045];
-            batch.triangle(a,b,c,0x8f9277);batch.triangle(b,a,c,0x777f69);
+        if(rand()<(quality==='balanced'?.46:.82)){
+          const [px,pz]=point(u+(rand()-.5)*.16,v-.035);
+          for(let j=0;j<(quality==='balanced'?3:5);j++){
+            const angle=rand()*TAU,dx=Math.cos(angle),dz=Math.sin(angle),y=heightAt(px,pz)+.105;
+            const a=[px-dz*.018,y,pz+dx*.018],b=[px+dz*.018,y,pz-dx*.018],c=[px+dx*.055,y+.055+rand()*.045,pz+dz*.055];
+            batch.triangle(a,b,c,0x929475);batch.triangle(b,a,c,0x727e60);
           }
           stats.stubble++;
         }
