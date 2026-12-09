@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { addGroundDetail, addPavingWear } from './ground-detail.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
 // Marlbank is an authored working shore. Coordinates stay in world metres; characters are ~2m tall.
@@ -148,6 +149,8 @@ function addSign(scene,x,y,z,text,angle=0){const canvas=document.createElement('
 
 export function createWorld(scene,{quality='high'}={}){
   const rand=seeded(473819),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:.015}),breezeMat=createBreezeMaterial(mat),ground=new Batch(),stone=new Batch(),detail=new Batch(),plants=new Batch(),north=new Batch(),colliders=[],occluders=[],animated=[];
+  // Independent seed: additional art must never change existing world placement.
+  const floorDetail=new Batch(),floorRand=seeded(91472);
   const bounds={minX:-27,maxX:27,minZ:-39,maxZ:29};
   // Land mass is a continuous cut coastline, with strata and a gentle repaired rise.
   fillShape(ground,SHORE,()=>-2.65,0x4d5961);
@@ -167,6 +170,8 @@ export function createWorld(scene,{quality='high'}={}){
       continue;
     }
     const cc=v>.94?0xb0b2ac:v>.72?0x969e9e:v>.32?0x828b8d:0x727d81;ground.slab(xx,y+.048,z,.61+rand()*.025,.44+rand()*.025,cc,rand,(rand()-.5)*.030,.09);
+    // Keep the authored stairs, drains and South Cut stress seams visually distinct.
+    if(v<=.988&&!(z>=-6&&z<=0&&Math.abs(xx)<4.4)&&!(z<-21&&Math.abs(xx)<.9)&&!(z>8&&Math.abs(xx-5.3)<.6))addPavingWear(floorDetail,{x:xx,y:y+.048,z,rand:floorRand});
     if(v>.988){ground.box(xx+.08,y+.055,z+.08,.17,.014,.065,P.chalk);ground.box(xx-.12,y+.058,z-.09,.014,.012,.22,P.stoneDark,.18);}
   }
   for(const x of [-4.85,4.85])for(let z=-25;z<2;z+=.57)if(Math.sin(z*.83+x)>.12)ground.slab(x+Math.sin(z*.1)*-.8,GROUND(x,z)+.085,z,.20,.52,P.stoneLight,rand,0,.12);
@@ -271,6 +276,21 @@ export function createWorld(scene,{quality='high'}={}){
   for(const [x,z,s] of [[-17,13,.82],[17,13,.88],[-19,-8,.9],[19,-2,.82],[-20,-26,1.05],[20,-25,.9],[10,-34,.9],[-9,-34,.77]]){makeWillow(plants,x,z,s,rand);colliders.push({x,z,w:.70*s,d:.70*s});}
   for(let i=0;i<630;i++){const x=-23+rand()*46,z=-35+rand()*52;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w*.65&&Math.abs(c.z-z)<c.d*.65))continue;const y=GROUND(x,z),s=.12+rand()*.13;for(let j=0;j<3;j++)plants.box(x+(rand()-.5)*.25,y+s*.7,z+(rand()-.5)*.25,.065,s*(.9+rand()),.06,rand()>.5?P.grass:0x8b9276);if(i%5===0){plants.box(x+.07,y+.28,z,.035,.4,.035,0x7a846d);plants.box(x+.07,y+.50,z,.12,.09,.12,0xb3b39a);}}
   for(let i=0;i<85;i++){const a=rand()*Math.PI*2,r=17+rand()*7,x=Math.sin(a)*r,z=-9+Math.cos(a)*r;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w/2+1&&Math.abs(c.z-z)<c.d/2+1))continue;const s=.28+rand()*.65;rock(stone,x,GROUND(x,z)-.08,z,s,rand,rand()>.5?P.stoneDark:P.stone);if(s>.4)colliders.push({x,z,w:s*1.16,d:s*1.16});}
+  // Fill the exposed margins only after all existing colliders have been authored.
+  const groundDetail=addGroundDetail(floorDetail,{
+    shore:SHORE,inside,heightAt:GROUND,pathAt,pavingMargin,colliders,quality,rand:floorRand,
+    surfaceBreaks:[-6,0],
+    exclusions:[
+      {x:5.3,z:12.8,w:1.3,d:10.4}, // drainage channel
+      {x:-.3,z:-2.75,w:9.0,d:6.0}, // gauge stairs and cheeks
+      {x:-1.2,z:7.3,w:2.3,d:1.75},{x:2.8,z:15.9,w:2.0,d:1.4}, // timber repair mats
+      {x:17.7,z:-3,w:2.9,d:10.5}, // Reedward boardwalk
+      {x:14.55,z:14.25,w:2.6,d:2.4}, // capstan and rope coil
+      {x:0,z:-25.3,w:2.2,d:8.4} // South Cut stress seams
+    ]
+  });
+  groundDetail.triangles=floorDetail.indices.length/3;
+  scene.add(floorDetail.mesh('Ground detail — tidal silt, worn setts, shell clusters and reed shoots',mat,false));
   // Worn survey signs are physically set into their streets.
   addSign(scene,-10,3.0,7.65,'Low Quay');addSign(scene,9.2,3.35,8.78,'Marlbank stores');addSign(scene,0,5.37,-30.88,'South Cut');
   scene.add(ground.mesh('Broken paving aprons, damp mortar and shell grit',mat,false),stone.mesh('Coastal masonry, survey steps and fractured mineral strata',mat),detail.mesh('Working harbour props, fishing bench, rope and timber',mat),plants.mesh('Wind-stirred willows, drying cloth and shore planting',breezeMat),north.mesh('South Cut tidal machine and load-bearing piers',mat));
@@ -289,6 +309,6 @@ export function createWorld(scene,{quality='high'}={}){
     setMechanismState(id,active=true){states[id]=active;},
     update(dt,time){sea.material.uniforms.uTime.value=time;foam.material.uniforms.uTime.value=time;breezeMat.userData.breezeTime.value=time;needle.rotation.z=states.gauge?-.08:-.4+Math.sin(time*1.2)*.012;if(states.sluice)wheel.rotation.z+=dt*.22;if(states.ferry)departure=Math.min(1,departure+dt/24);const ease=departure*departure*(3-2*departure);ferryMesh.position.set(-10-Math.sin(ease*1.1)*6,Math.sin(time*.74)*.025,25+ease*20);ferryMesh.rotation.y=-ease*.45;ferryMesh.rotation.z=Math.sin(time*.59)*.007;},
     materials:[mat,breezeMat,sea.material,foam.material],
-    artStats:{coast:'Authored Marlbank harbour — fractured tidal shore and working aprons',seed:473819,staticBatches:18}
+    artStats:{coast:'Authored Marlbank harbour — fractured tidal shore and working aprons',seed:473819,staticBatches:19,groundDetail}
   };
 }
