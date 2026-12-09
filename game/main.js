@@ -321,7 +321,8 @@ function updateCamera(dt){
   const target=menu?new THREE.Vector3(-3.4,.9,13):new THREE.Vector3(player.x+player.velocityX*lead,world.heightAt(player.x,player.z)+.8,player.z+player.velocityZ*lead);
   if(threat&&!settings.reducedMotion){target.x+=clamp((threat.x-player.x)*.15,-.7,.7);target.z+=clamp((threat.z-player.z)*.15,-.7,.7);}
   cameraTarget.lerp(target,1-Math.exp(-dt*(menu?1.4:8)));
-  const portrait=camera.aspect<.85?3.5:0,desiredDistance=menu?34:zoomTarget+portrait+(threat&&!settings.reducedMotion?1.6:0);
+  const portrait=camera.aspect<.85?3.5:0,shortScreen=innerHeight<500&&camera.aspect>1.4;
+  const desiredDistance=menu?34:Math.max(15,zoomTarget*(shortScreen?.76:1))+portrait+(threat&&!settings.reducedMotion?1.6:0);
   cameraDistance+=(desiredDistance-cameraDistance)*(1-Math.exp(-dt*3.5));
   const angle=menu?-.62+(settings.reducedMotion?0:Math.sin(elapsed*.055)*.045):cameraAngle;
   const elevation=.73,horizontal=Math.cos(elevation)*cameraDistance;

@@ -130,6 +130,8 @@ These are browser acceptance results and viewport/input emulation, not physical-
 
 The 0.3 rules suite contains 32 tests, including the current naming update’s old-save migration case. Added checks cover the committed player actions, resource conservation after rejected inputs, armor and recovery bonuses, bounded poise breaks, exact rush contact after collision, keeper phase geometry, timed guard, and awareness ranges at the authored approach points.
 
+The final desktop run on 9 December 2026 cleared all six enemies, exercised rush/stroke/overhead/sweep/slam, earned five true braces, used two dodges and ten exposed hits, completed the mission, and restored its completed save. It recorded no deaths or page/console errors. Touch acceptance passed at 390 × 844 and 844 × 390, including simultaneous movement and bracing, separate finger releases, conversations and pause. A shorter-screen camera adjustment keeps the character larger in landscape phone windows.
+
 The desktop acceptance driver now deliberately reads the attack warnings, dodges, raises timed braces, and strikes during openings. Its read-only report records blocks, true braces, dodges, exposed hits and observed attack patterns. It must earn at least one timed brace and recovery hit through ordinary input before it can accept the completed mission. Current captures use the canonical Marlbank / The Fourth Bell title; previous captures remain in the presentation archive.
 
 ## Asset provenance
