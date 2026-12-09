@@ -2,9 +2,9 @@ import * as THREE from './vendor/three.module.js';
 import { createWorld } from './world.js';
 import { createCharacter, animateCharacter } from './characters.js';
 import { createBridleshell, animateBridleshell } from './bridleshell.js';
-import { createProgress, loadProgress, serializeProgress, objectives, interact, recordDefeat, resolveMovement, createEnemy, advanceEnemy, attackHits, damageForAttack, resolveEnemyHit, evaluateBrace, staggerEnemy } from './systems.js';
-import { STRIKES, DODGE_DURATION, equippedStrike, startStrike, startDodge, spendStamina, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier } from './player-combat.js';
-import { equipmentDrops, equipmentProfile, equipItem, pendingEquipment, collectEquipmentDrop } from './equipment.js';
+import { createProgress, loadProgress, serializeProgress, objectives, interact, recordDefeat, resolveMovement, createEnemy, advanceEnemy, attackHits, damageForAttack, resolveEnemyHit, evaluateBrace, staggerEnemy, safeSalvagePosition, salvagePathClear } from './systems.js';
+import { DODGE_DURATION, equippedStrike, startStrike, startDodge, spendStamina, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, strikeDrive } from './player-combat.js';
+import { equipmentDrops, equipmentProfile, equipItem, pendingEquipment, collectEquipmentDrop, canReachEquipment, canRefitEquipment } from './equipment.js';
 import { createSalvageArt } from './salvage-art.js';
 import { GameUI } from './ui.js';
 import { ShoreEffects, createTelegraph, updateTelegraph } from './effects.js';
@@ -41,7 +41,7 @@ for(const [kind,x,z,facing,role] of [['siv',2,12,2.5,'Shore crew'],['ada',-3,12,
   const actor=createCharacter(kind,{variant:npcs.length%3});actor.position.set(x,world.heightAt(x,z)+.07,z);actor.rotation.y=facing;scene.add(actor);const shadow=effects.shadow(1.3);shadow.position.set(x,world.heightAt(x,z)+.04,z);const label=kind==='worker'?null:ui.createLabel(kind==='siv'?'Siv':'Ada Sen',role);npcs.push({kind,x,z,actor,shadow,label,facing});
 }
 const enemies=world.enemySpawns.map((spawn,i)=>{
-  const kind=i<2?'bridleshell':spawn.kind,enemy=createEnemy(kind,spawn.x,spawn.z,`marlbank-${i}`);enemy.visualKind=kind;enemy.actor=kind==='bridleshell'?createBridleshell({variant:i}):createCharacter(kind,{variant:i%3});enemy.actor.position.set(enemy.x,world.heightAt(enemy.x,enemy.z)+.06,enemy.z);scene.add(enemy.actor);enemy.shadow=effects.shadow(kind==='warden'?2.5:kind==='bridleshell'?2.2:1.6);enemy.telegraph=createTelegraph(scene,kind==='warden'?3.15:1.8,kind==='warden'?Math.PI*2:1.65);enemy.label=ui.createLabel('', '',true);enemy.hurt=0;enemy.deathAge=0;enemy.animAttack=0;enemy.radius=kind==='bridleshell'?.62:enemy.radius;return enemy;
+  const kind=spawn.kind,enemy=createEnemy(kind,spawn.x,spawn.z,spawn.id);enemy.visualKind=kind;enemy.actor=kind==='bridleshell'?createBridleshell({variant:i}):createCharacter(kind,{variant:i%3});enemy.actor.position.set(enemy.x,world.heightAt(enemy.x,enemy.z)+.06,enemy.z);scene.add(enemy.actor);enemy.shadow=effects.shadow(kind==='warden'?2.5:kind==='bridleshell'?2.2:1.6);enemy.telegraph=createTelegraph(scene,kind==='warden'?3.15:1.8,kind==='warden'?Math.PI*2:1.65);enemy.label=ui.createLabel('', '',true);enemy.hurt=0;enemy.deathAge=0;enemy.animAttack=0;enemy.radius=kind==='bridleshell'?.62:enemy.radius;return enemy;
 });
 const salvageVisuals=new Map(enemies.map(e=>[e.id,{...createSalvageArt(scene,e.kind),label:ui.createLabel('Recover equipment',e.kind==='bridleshell'?'SHELL PARTS':e.kind==='warden'?'KEEPER’S FITTINGS':'HARNESS PARTS')} ]));
 for(const visual of salvageVisuals.values()){visual.label.classList.add('salvage-label');visual.label.hidden=true;}
@@ -66,16 +66,26 @@ function resetPlayerActions(){
   Object.assign(player,{attackTime:0,dodgeTime:0,hurt:0,bracing:false,braceInputHeld:false,braceAge:0,perfectBrace:0,counter:0,counterAttack:false,guardBroken:0,staminaDelay:0,velocityX:0,velocityZ:0,lastAttack:-3,combo:0});
   hitstop=0;cameraImpulse.set(0,0,0);queuedAttack=queuedDodge=queuedRelease=0;
 }
+const clearSalvagePath=(from,to)=>salvagePathClear(from,to,world);
+function restoreSalvagePositions(){
+  const occupied=[];
+  for(const drop of pendingEquipment(progress)){
+    const enemy=enemies.find(e=>e.id===drop.source);
+    const point=safeSalvagePosition(drop,{x:enemy.homeX,z:enemy.homeZ},world,occupied);
+    progress.equipmentGround[drop.source]=point;occupied.push(point);
+  }
+}
 function begin(continuing=false){
   hasJourney=true;
   progress=continuing&&saved?loadProgress(saved):createProgress();
+  restoreSalvagePositions();nearest=null;
   player.gear=equipmentProfile(progress);
   const p=progress.checkpoint||world.spawn;player.x=world.isWalkable(p.x,p.z)?p.x:world.spawn.x;player.z=world.isWalkable(p.x,p.z)?p.z:world.spawn.z;player.hp=progress.health>0?progress.health:100;player.stamina=100;player.load=0;player.attackTime=0;player.dodgeTime=0;player.hurt=0;player.facing=Math.PI;player.invulnerable=1;resetPlayerActions();for(const key of Object.keys(combatStats))combatStats[key]=0;
   resetActors();world.setMechanismState('gauge',progress.gaugeRead);world.setMechanismState('sluice',progress.sluiceRepaired);world.setMechanismState('ferry',progress.completed);
   mode='playing';resumeMode='playing';ui.closeModal();ui.closeDialogue();ui.mode('playing');resetInput();cameraAngle=.58;zoomTarget=24;cameraTarget.set(player.x,0,player.z);audio.start();audio.play('bell');ui.announce('Low Quay');$('world-canvas').focus();save();
   if(!continuing){ui.toast('W A S D to move. Speak with Siv at the landing.','YOUR FIRST LANDFALL');firstMove=false;firstCombat=false;}
 }
-function canRefit(){return hasJourney&&resumeMode==='playing'&&player.hp>0&&player.attackTime<=0&&player.dodgeTime<=0&&player.guardBroken<=0&&player.counter<=0&&!enemies.some(e=>e.hp>0&&Math.hypot(e.x-player.x,e.z-player.z)<6);}
+function canRefit(){return hasJourney&&resumeMode==='playing'&&canRefitEquipment(player,enemies);}
 function openPanel(kind){if(mode!=='paused'){resumeMode=mode;}resetInput();mode='paused';ui.mode(resumeMode==='menu'?'menu':'paused');ui.showModal(kind,{progress,settings,canRefit:canRefit()});if(kind==='map')ui.drawMap(player,enemies,progress,true);audio.play('ui');}
 function closePanel(){ui.closeModal();if(resumeMode==='dead'){mode='dead';openPanel('death');return;}mode=resumeMode==='menu'?'menu':'playing';ui.mode(mode==='menu'?'menu':'playing');resetInput();if(mode==='playing')$('world-canvas').focus();}
 function handleAction(action){
@@ -108,15 +118,16 @@ function changeSetting(key,value){settings[key]=value;if(key==='quality'||key===
 
 function announceEquipment(source){
   const drops=equipmentDrops(source);if(!drops.length)return;
-  ui.toast(drops.map(item=>item.name).join(' · ')+' · Field folio → Equipment','EQUIPMENT RECOVERED');audio.play('collect');
-  ui.float('EQUIPMENT',{x:player.x,y:world.heightAt(player.x,player.z)+2.5,z:player.z},'perfect');
+  const summary=drops.length>2?`${drops.length} spare pieces · Field folio → Equipment`:drops.map(item=>item.name).join(' · ');
+  ui.toast(summary,'EQUIPMENT RECOVERED');audio.play('collect');
 }
 function doInteract(){
-  if(mode!=='playing'||!nearest)return;
+  if(mode!=='playing'||player.hp<=0)return;
+  updateNearest();if(!nearest)return;
   if(nearest.kind==='equipment'){
     const source=nearest.source;
-    if(collectEquipmentDrop(progress,source,player)){
-      nearest=null;announceEquipment(source);save();
+    if(collectEquipmentDrop(progress,source,player,clearSalvagePath)){
+      announceEquipment(source);updateNearest();save();
     }
     return;
   }
@@ -167,13 +178,12 @@ function hitEnemy(e,damage){
   if(result.staggered&&e.hp>0){ui.float('UNBALANCED',{x:e.x,y:world.heightAt(e.x,e.z)+2.25,z:e.z},'message');e.telegraph.visible=false;}
   if(e.hp<=0){
     e.state='dead';e.deathAge=0;e.telegraph.visible=false;
-    const before=progress.fittings;const dropPosition=world.isWalkable(e.x,e.z)?{x:e.x,z:e.z}:{x:e.homeX,z:e.homeZ};
+    const before=progress.fittings;const dropPosition=safeSalvagePosition(e,{x:e.homeX,z:e.homeZ},world,pendingEquipment(progress));
     const newlyDefeated=recordDefeat(progress,e.id,{boss:e.kind==='warden',fitting:e.kind==='drowned',dropPosition});
     if(progress.fittings>before){ui.toast(`Sound iron recovered · ${progress.fittings} / 3`,'IN YOUR SATCHEL');audio.play('collect');}
     if(e.kind==='warden'){ui.toast('The keeper is free. Seat the collars at the handwheel.','THE HELD LOAD IS BROKEN');audio.play('bell');}
     if(newlyDefeated&&progress.equipmentGround[e.id]){
-      ui.toast('Useful parts remain on the shore. Approach the chalk ring and recover them with E.','SALVAGE LEFT BEHIND');
-      effects.ring(dropPosition.x,world.heightAt(dropPosition.x,dropPosition.z)+.06,dropPosition.z,{radius:.8,color:0xe3d8b8,duration:.6,width:.045});
+      if(progress.enemiesDefeated.length===1)ui.toast('Approach the chalk ring and recover useful parts with E.','SALVAGE LEFT BEHIND');
     }
     save();
   }
@@ -202,7 +212,7 @@ function hurtPlayer(event,source){
   impactPause(.045,{x:(player.x-event.x)/length,z:(player.z-event.z)/length},.18);
   if(player.hp<=0){progress.deaths++;mode='dead';resetInput();save();setTimeout(()=>{if(mode==='dead')openPanel('death');},650);}
 }
-function respawn(){player.x=progress.checkpoint.x;player.z=progress.checkpoint.z;player.hp=100;player.stamina=100;player.load=0;player.attackTime=0;player.dodgeTime=0;player.invulnerable=2;resetPlayerActions();progress.health=100;progress.flasks=3;resetActors();cameraTarget.set(player.x,0,player.z);ui.closeModal();mode='playing';resumeMode='playing';ui.mode('playing');resetInput();save();ui.toast('Your observations and completed work are kept.','BACK ABOVE THE WATERLINE');$('world-canvas').focus();}
+function respawn(){nearest=null;player.x=progress.checkpoint.x;player.z=progress.checkpoint.z;player.hp=100;player.stamina=100;player.load=0;player.attackTime=0;player.dodgeTime=0;player.invulnerable=2;resetPlayerActions();progress.health=100;progress.flasks=3;resetActors();cameraTarget.set(player.x,0,player.z);ui.closeModal();mode='playing';resumeMode='playing';ui.mode('playing');resetInput();save();ui.toast('Your observations and completed work are kept.','BACK ABOVE THE WATERLINE');$('world-canvas').focus();}
 
 function moveDirection(){let dx=(input.keys.has('KeyD')||input.keys.has('ArrowRight')?1:0)-(input.keys.has('KeyA')||input.keys.has('ArrowLeft')?1:0)+input.touchX;let dy=(input.keys.has('KeyS')||input.keys.has('ArrowDown')?1:0)-(input.keys.has('KeyW')||input.keys.has('ArrowUp')?1:0)+input.touchY;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}return {x:Math.cos(cameraAngle)*dx+Math.sin(cameraAngle)*dy,z:-Math.sin(cameraAngle)*dx+Math.cos(cameraAngle)*dy};}
 function updateSimulation(dt){
@@ -217,7 +227,7 @@ function updateSimulation(dt){
   if(input.keys.has('KeyZ'))cameraAngle+=dt*1.1;if(input.keys.has('KeyC'))cameraAngle-=dt*1.1;
   if(queuedDodge>simTime)dodge(false);
   const v=moveDirection(),moving=Math.hypot(v.x,v.z)>.05;
-  const sprinting=moving&&input.keys.has('ShiftLeft')&&player.stamina>8&&!player.bracing&&player.attackTime<=0&&player.dodgeTime<=0;
+  const sprinting=moving&&input.keys.has('ShiftLeft')&&player.stamina>8&&!player.bracing&&player.attackTime<=0&&player.dodgeTime<=0&&player.guardBroken<=0;
   let dx=0,dz=0;player.speed=0;
   if(player.dodgeTime>0){
     const t=1-player.dodgeTime/DODGE_DURATION,pace=11.8-6.3*t;
@@ -229,10 +239,8 @@ function updateSimulation(dt){
     player.velocityX+=(v.x*pace-player.velocityX)*smoothing;player.velocityZ+=(v.z*pace-player.velocityZ)*smoothing;
     dx=player.velocityX*dt;dz=player.velocityZ*dt;player.speed=Math.hypot(player.velocityX,player.velocityZ)/4.35;
     if(moving&&!player.bracing&&player.attackTime<=0){const desired=Math.atan2(v.x,v.z),delta=Math.atan2(Math.sin(desired-player.facing),Math.cos(desired-player.facing));player.facing+=delta*(1-Math.exp(-dt*21));}
-    if(player.attackTime>0&&!player.heavy){
-      const t=1-player.attackTime/player.attackDuration;
-      if(t>.16&&t<.4){const drive=STRIKES[player.combo].drive*dt/.24;dx+=Math.sin(player.facing)*drive;dz+=Math.cos(player.facing)*drive;}
-    }
+    const drive=strikeDrive(player,dt);
+    dx+=Math.sin(player.facing)*drive;dz+=Math.cos(player.facing)*drive;
   }
   if(player.bracing)aimAtEnemy();
   const pos=resolveMovement(player,{x:dx,z:dz},world.colliders,world.isWalkable,.34);player.x=pos.x;player.z=pos.z;
@@ -294,10 +302,18 @@ function updateSimulation(dt){
       if(d>.01&&d<minimum){const push=resolveMovement(e,{x:ex/d*(minimum-d)*.15,z:ez/d*(minimum-d)*.15},world.colliders,world.isWalkable,e.radius);e.x=push.x;e.z=push.z;}
     }
   }
+  updateNearest();
+  saveTick+=dt;if(saveTick>12){saveTick=0;save();}
+}
+function updateNearest(){
   nearest=null;let distance=2.55;
   for(const target of world.interactables){const d=Math.hypot(player.x-target.x,player.z-target.z);if(d<distance){distance=d;nearest={...target,label:target.kind==='npc'?`Speak with ${target.label}`:target.id==='ferry'?'Rest at the ferry bench':target.id==='supply'?'Search the work stores':target.id==='sluice'?'Inspect the return mechanism':target.label};}}
-  for(const drop of pendingEquipment(progress)){const d=Math.hypot(player.x-drop.x,player.z-drop.z);if(d<=2.1&&d<distance){distance=d;nearest={kind:'equipment',source:drop.source,x:drop.x,z:drop.z,label:'Recover equipment · '+equipmentDrops(drop.source).length+' pieces'};}}
-  saveTick+=dt;if(saveTick>12){saveTick=0;save();}
+  for(const drop of pendingEquipment(progress)){
+    const d=Math.hypot(player.x-drop.x,player.z-drop.z);
+    if(d<distance&&canReachEquipment(drop,player,clearSalvagePath)){
+      distance=d;nearest={kind:'equipment',source:drop.source,x:drop.x,z:drop.z,label:'Recover equipment · '+equipmentDrops(drop.source).length+' pieces'};
+    }
+  }
 }
 
 function project(point){projection.set(point.x,point.y,point.z).project(camera);return {x:(projection.x*.5+.5)*$('app').clientWidth,y:(-.5*projection.y+.5)*$('app').clientHeight,visible:projection.z<1&&Math.abs(projection.x)<1.15&&Math.abs(projection.y)<1.15};}
@@ -346,7 +362,7 @@ function updatePresentation(dt){
     visual.group.position.set(point.x,height+.035,point.z);
     visual.locator.position.y=.73+(settings.reducedMotion?0:Math.sin(simTime*2)*.055);
     const p=project({x:point.x,y:height+1.07,z:point.z});
-    visual.label.hidden=!p.visible||Math.hypot(player.x-point.x,player.z-point.z)>7;
+    visual.label.hidden=!p.visible||nearest?.source!==source||!playing;
     visual.label.style.left=p.x+'px';visual.label.style.top=p.y+'px';
   }
   const boss=enemies.find(e=>e.kind==='warden');
@@ -428,7 +444,7 @@ function frame(now){
 // Optional read-only diagnostics for maintainers; no test-only gameplay shortcuts.
 if(new URLSearchParams(location.search).has('debug'))window.__alasia={snapshot:()=>({
   mode,player:{x:player.x,z:player.z,hp:player.hp,stamina:player.stamina,load:player.load,facing:player.facing,bracing:player.bracing,braceAge:player.braceAge,attackTime:player.attackTime,dodgeTime:player.dodgeTime,counter:player.counter,combo:player.combo},
-  progress:loadProgress(progress),salvage:pendingEquipment(progress),combat:{...combatStats},camera:{angle:cameraAngle,distance:cameraDistance},
+  progress:loadProgress(progress),salvage:pendingEquipment(progress),interaction:nearest?{kind:nearest.kind,id:nearest.id??nearest.source}:null,combat:{...combatStats},camera:{angle:cameraAngle,distance:cameraDistance},
   enemies:enemies.map(e=>({id:e.id,kind:e.kind,x:e.x,z:e.z,hp:e.hp,state:e.state,facing:e.facing,phase:e.phase,poise:e.poise,exposed:e.exposed,attackKind:e.attackKind,windupProgress:e.windupProgress,windupDuration:e.windupDuration,attackRange:e.attackRange,attackShape:e.attackShape,attackArc:e.attackArc,attackWidth:e.attackWidth,telegraphX:e.telegraphX,telegraphZ:e.telegraphZ,telegraphAngle:e.telegraphAngle})),
   render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles},world:world.artStats,
 })};

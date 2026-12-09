@@ -1,5 +1,6 @@
 import { objectives } from './systems.js';
 import { EQUIPMENT, EQUIPMENT_SLOTS, recoveredEquipment, pendingEquipment, equipmentDrops } from './equipment.js';
+import { equipmentComparison } from './equipment-comparison.js';
 const $ = id => document.getElementById(id);
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const button = (action,label,primary=false) => `<button class="wide-button${primary?' primary':''}" data-action="${action}">${label}<span>→</span></button>`;
@@ -23,18 +24,21 @@ function equipmentPanel(progress, canRefit, tab) {
     const stock={id:'stock',name:slot.stock,description:'The original kit. No changes to standard combat.'};
     body=`<section class="gear-slot"><h3>${icon(slot.icon)}${slot.label} <small>${items.length} / ${EQUIPMENT.filter(item=>item.slot===slot.id).length}</small></h3>
       ${[stock,...items].map(item=>{
-        const selected=active===(item.id==='stock'?null:item.id);
+        const id=item.id==='stock'?null:item.id,selected=active===id;
+        const comparison=equipmentComparison(progress,slot.id,id);
+        const comparisonHtml=comparison.rows.length?`<table class="gear-comparison"><thead><tr><th scope="col">Change</th><th scope="col">${comparison.baseline}</th><th scope="col">This piece</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr><th scope="row">${row.label}</th><td>${row.from}</td><td>${row.to}</td></tr>`).join('')}</tbody></table>${comparison.rows.some(row=>row.label.includes('¹'))?'<p class="gear-footnote">¹ Against an ordinary Held strike; heavier attacks cost more.</p>':''}`:'';
         return `<article class="gear-card${selected?' fitted':''}"><div class="gear-heading"><strong>${item.name}</strong>${selected?'<span class="gear-status">FITTED</span>':''}</div>
           ${item.provenance?`<div class="gear-origin">${item.provenance}</div>`:''}
           <p>${item.description}</p>
-          ${item.benefit?`<div class="gear-benefit">+ ${item.benefit}</div><div class="gear-tradeoff">− ${item.tradeoff}</div>`:''}
+          ${item.benefit?`<div class="gear-benefit">${item.benefit}</div><div class="gear-tradeoff">${item.tradeoff}</div>`:''}
+          ${comparisonHtml}
           <button class="wide-button${selected?' gear-selected':''}" data-action="equip:${slot.id}:${item.id}" aria-pressed="${selected}" aria-label="${selected?'Fitted':'Fit'} ${item.name}" ${canRefit?'':'disabled'}>${selected?'Fitted':'Fit this piece'}<span aria-hidden="true">${selected?'✓':'→'}</span></button></article>`;
       }).join('')}
       ${items.length===0?'<p class="small-note">No alternative piece recovered for this slot yet. See the recovery ledger for sources.</p>':''}
     </section>`;
   }else{
     const sources=['supply-cache',...new Set(EQUIPMENT.filter(item=>item.source!=='supply-cache').map(item=>item.source))];
-    body=`<h3>Salvage register</h3><p>Bundles remain where the encounter ended. A hollow brass diamond on the shore chart marks uncollected equipment.</p>
+    body=`<h3>Salvage register</h3><p>Bundles remain near where the encounter ended. Hollow brass diamonds on the shore chart mark uncollected equipment.</p><button class="wide-button" data-action="map">Open shore chart<span>→</span></button>
       ${sources.map(source=>{
         const pieces=equipmentDrops(source),state=status(source);
         return `<article class="gear-ledger"><div class="gear-heading"><strong>${pieces[0].provenance}</strong><span class="gear-status" data-recovery="${state}">${state}</span></div>
@@ -44,9 +48,9 @@ function equipmentPanel(progress, canRefit, tab) {
   return `<div class="panel-kicker"><span>SHORER · WORKING KIT</span><span>${owned.length} / ${EQUIPMENT.length} RECOVERED</span></div>
     <div class="gear-progress" role="progressbar" aria-label="Equipment recovered" aria-valuemin="0" aria-valuemax="${EQUIPMENT.length}" aria-valuenow="${owned.length}"><i style="width:${100*owned.length/EQUIPMENT.length}%"></i></div>
     <div class="gear-overview">${overview}</div>
-    <p>Choose one piece in each slot. Each changes how you work, with a cost as well as a benefit. Stock kit is always available.</p>
+    <p>Choose one piece in each slot. Compare actual values with the piece you have fitted. Impact breaks enemy balance, not vitality.</p>
     ${pending.length?`<p class="gear-warning">${pending.length} uncollected salvage bundle${pending.length===1?'':'s'} on the shore. Check the recovery ledger or shore chart.</p>`:''}
-    ${canRefit?'':'<p class="gear-warning">Finish your current action and move clear of hostile creatures before refitting.</p>'}
+    ${canRefit?'':'<p class="gear-warning">Finish your current action and leave pursuing enemies behind before refitting.</p>'}
     <nav class="gear-tabs" aria-label="Equipment sections">${navigation}</nav>${body}`;
 }
 

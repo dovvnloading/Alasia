@@ -64,6 +64,40 @@ jobs:
         with:
           path: dist
 
+  equipment-browser:
+    name: Equipment browser regression
+    if: github.event_name == 'pull_request'
+    needs: validate-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned acceptance-only browser packages
+        timeout-minutes: 2
+        run: npm install --no-save --package-lock=false playwright@1.62.1 @sparticuz/chromium@158.0.1
+      - name: Exercise recovery, equipment and reload in Chromium
+        run: node tests/browser-journey.mjs --equipment-smoke
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: equipment-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/browser-journey-results.json
+            test-results/equipment-smoke-*.png
+            test-results/journey-failure.png
+          if-no-files-found: warn
+          retention-days: 7
+
   deploy:
     name: Publish to GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (github.event.repository.private == false || vars.ENABLE_PRIVATE_PAGES == 'true')

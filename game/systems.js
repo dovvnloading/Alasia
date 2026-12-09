@@ -175,7 +175,7 @@ export function interact(id, progress, context = {}) {
   return reply('Marlbank', 'Along the shore', 'Salt has worked into every joint. Someone has been here before you, keeping it together.');
 }
 
-/** Register each defeated actor exactly once. A fitting can be awarded directly or dropped for interaction. */
+/** Register each defeated actor exactly once. Mission iron is immediate; known encounters leave equipment on the shore. */
 export function recordDefeat(progress, id, { boss = false, fitting = false, dropPosition } = {}) {
   if (typeof id !== 'string' || !id || progress.enemiesDefeated.includes(id)) return false;
   progress.enemiesDefeated.push(id);
@@ -244,6 +244,43 @@ function intersectsCollider(x, z, collider, radius) {
   return Math.hypot(x - nearX, z - nearZ) < radius - 0.00001;
 }
 
+/** The same clearance test used by player movement, save repair and salvage. */
+export function canStandAt(point, colliders = [], isWalkable = () => true, radius = .34) {
+  const {x,z} = point ?? {};
+  if (!finite(x) || !finite(z)) return false;
+  if (!isWalkable(x,z) || !isWalkable(x-radius,z) || !isWalkable(x+radius,z) ||
+      !isWalkable(x,z-radius) || !isWalkable(x,z+radius)) return false;
+  return !colliders.some(collider => intersectsCollider(x,z,collider,radius));
+}
+
+/** Keep the bundle clear of scenery and work-order targets. */
+export function safeSalvagePosition(point, home, world, occupied = []) {
+  const clear = p => canStandAt(p,world.colliders,world.isWalkable,.45);
+  const distinct = p => ![...world.interactables,...occupied].some(other => distance(p,other)<1.1);
+  const candidates = [];
+  for (const origin of [point,home,world.spawn]) {
+    if (!finite(origin?.x) || !finite(origin?.z)) continue;
+    candidates.push({x:origin.x,z:origin.z});
+    for (const radius of [.5,1,1.5,2.5,4]) {
+      for (let i=0;i<12;i++) {
+        const angle = i*Math.PI/6;
+        candidates.push({x:origin.x+Math.cos(angle)*radius,z:origin.z+Math.sin(angle)*radius});
+      }
+    }
+  }
+  return candidates.find(p => clear(p) && distinct(p)) ?? candidates.find(clear) ?? {x:world.spawn.x,z:world.spawn.z};
+}
+
+/** Prevent a pickup prompt or collection through a thin wall. */
+export function salvagePathClear(from,to,world) {
+  const steps = Math.max(1,Math.ceil(distance(from,to)/.1));
+  for (let i=1;i<=steps;i++) {
+    const t=i/steps;
+    if (!canStandAt({x:from.x+(to.x-from.x)*t,z:from.z+(to.z-from.z)*t},world.colliders,world.isWalkable,.12)) return false;
+  }
+  return true;
+}
+
 /**
  * Circle-versus-world movement, substepped to prevent dodge tunnelling.
  * Axis separation permits natural wall sliding. World-edge tests include the feet.
@@ -261,11 +298,7 @@ export function resolveMovement(position, delta, colliders = [], isWalkable = ()
   let x = position.x;
   let z = position.z;
   let blocked = false;
-  const allowed = (px, pz) => {
-    if (!isWalkable(px, pz) || !isWalkable(px - bodyRadius, pz) || !isWalkable(px + bodyRadius, pz)
-      || !isWalkable(px, pz - bodyRadius) || !isWalkable(px, pz + bodyRadius)) return false;
-    return !colliders.some(collider => intersectsCollider(px, pz, collider, bodyRadius));
-  };
+  const allowed = (px, pz) => canStandAt({x:px,z:pz},colliders,isWalkable,bodyRadius);
   for (let i = 0; i < steps; i++) {
     if (dx !== 0) {
       if (allowed(x + dx, z)) x += dx;

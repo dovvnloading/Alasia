@@ -2,6 +2,9 @@
  * A recovered piece belongs to its source, not to a random roll or a repeat kill.
  * Biological parts are usable inserts; complete tools come from work stores and rigs.
  */
+import { encounterFor } from './encounters.js';
+
+export const SALVAGE_REACH = 2.1;
 export const EQUIPMENT_SLOTS = Object.freeze([
   { id: 'hammer', label: 'Hammer fitting', stock: 'Standard socket', icon: 'hammer' },
   { id: 'harness', label: 'Harness', stock: 'Standard harness', icon: 'brace' },
@@ -77,8 +80,8 @@ export const EQUIPMENT = Object.freeze([
     id: 'rear-joint-shim', slot: 'hammer', name: 'Rear-joint shim', source: 'marlbank-0',
     provenance: 'Gauge Steps · first bridleshell',
     description: 'A resilient strip cut from the shell’s joint, fitted against the hammer’s return stop. It gives when a blow meets a hard face.',
-    benefit: 'Hits on exposed targets store 19 load instead of 14.',
-    tradeoff: 'Deflected hits store only 2 load instead of 5.',
+    benefit: 'Light strikes against exposed targets store 19 load instead of 14.',
+    tradeoff: 'Light strikes deflected by armor store only 2 load instead of 5.',
     modifiers: { exposedLoad: 19, armoredLoad: 2 },
   },
   {
@@ -149,26 +152,32 @@ export function recoveredEquipment(progress) {
     : progress.enemiesDefeated.includes(item.source) && !progress.equipmentGround?.[item.source]);
 }
 
-/** Only known defeated encounters can leave a persistent salvage bundle.
- * A missing location means direct recovery (legacy saves and non-world callers).
+const validPoint = point => Number.isFinite(point?.x) && Number.isFinite(point?.z) &&
+  point.x >= -27 && point.x <= 27 && point.z >= -39 && point.z <= 29;
+const copyPoint = point => ({x:point.x,z:point.z});
+
+/** Missing entries are collected (including legacy saves). An explicitly present
+ * but damaged bundle stays pending at its encounter's home, not free loot.
+ * The world additionally repairs coordinates that collide with scenery.
  */
 export function validatedEquipmentGround(progress, raw) {
   const result = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
   for (const source of progress.enemiesDefeated) {
-    if (!equipmentDrops(source).length || source === 'supply-cache') continue;
-    const point = raw?.[source];
-    if (Number.isFinite(point?.x) && Number.isFinite(point?.z) &&
-        Math.abs(point.x) <= 1000 && Math.abs(point.z) <= 1000) {
-      result[source] = { x: point.x, z: point.z };
-    }
+    const encounter = encounterFor(source);
+    if (!encounter || !equipmentDrops(source).length || !Object.hasOwn(raw,source)) continue;
+    result[source] = copyPoint(validPoint(raw[source]) ? raw[source] : encounter);
   }
   return result;
 }
 
+/** Called by recordDefeat's one-time transition. A known encounter always
+ * leaves a bundle; a caller without a world position uses its authored home.
+ */
 export function leaveEquipmentDrop(progress, source, position) {
-  if (!progress.enemiesDefeated.includes(source) || source === 'supply-cache' ||
-      !equipmentDrops(source).length || !Number.isFinite(position?.x) || !Number.isFinite(position?.z)) return false;
-  progress.equipmentGround[source] = { x: position.x, z: position.z };
+  const encounter = encounterFor(source);
+  if (!encounter || !progress.enemiesDefeated.includes(source) || !equipmentDrops(source).length) return false;
+  progress.equipmentGround[source] = copyPoint(validPoint(position) ? position : encounter);
   return true;
 }
 
@@ -177,11 +186,15 @@ export function pendingEquipment(progress) {
 }
 
 /** Validate the actual proximity in the rule layer, not just the prompt. */
-export function collectEquipmentDrop(progress, source, position) {
+export function canReachEquipment(point, position, clearPath = () => true) {
+  return Number.isFinite(point?.x) && Number.isFinite(point?.z) &&
+    Number.isFinite(position?.x) && Number.isFinite(position?.z) &&
+    Math.hypot(position.x-point.x, position.z-point.z) <= SALVAGE_REACH && clearPath(position,point);
+}
+
+export function collectEquipmentDrop(progress, source, position, clearPath) {
   const point = progress.equipmentGround?.[source];
-  if (!point || !progress.enemiesDefeated.includes(source) ||
-      !Number.isFinite(position?.x) || !Number.isFinite(position?.z) ||
-      Math.hypot(position.x-point.x, position.z-point.z) > 2.2) return false;
+  if (!progress.enemiesDefeated.includes(source) || !canReachEquipment(point,position,clearPath)) return false;
   delete progress.equipmentGround[source];
   return true;
 }
@@ -216,4 +229,16 @@ export function equipItem(progress, slot, id) {
 export function equipmentProfile(progress) {
   const selected = validatedEquipment(progress, progress.equipment);
   return Object.assign({}, ...EQUIPMENT.filter(item => selected[item.slot] === item.id).map(item => item.modifiers));
+}
+
+/** A pursuer remains dangerous even beyond its initial aggro radius. */
+export function canRefitEquipment(player, enemies) {
+  if (player.hp <= 0 || player.attackTime > 0 || player.dodgeTime > 0 ||
+      player.guardBroken > 0 || player.counter > 0) return false;
+  return !enemies.some(enemy => {
+    if (enemy.hp <= 0) return false;
+    const distance = Math.hypot(enemy.x-player.x,enemy.z-player.z);
+    return distance < 6.5 ||
+      (distance < 12 && ['chase','windup','attack','recover','stagger'].includes(enemy.state));
+  });
 }

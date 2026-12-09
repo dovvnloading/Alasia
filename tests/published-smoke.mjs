@@ -21,6 +21,7 @@ const settings = { quality: 'balanced', audio: false, reducedMotion: true, large
 const requiredModules = [
   'main.js', 'player-combat.js', 'world.js', 'world-art.js', 'characters.js', 'bridleshell.js',
   'systems.js', 'ui.js', 'effects.js', 'audio.js',
+  'equipment.js', 'equipment-comparison.js', 'encounters.js', 'salvage-art.js',
   'vendor/three.module.js', 'vendor/three.core.min.js',
 ];
 const report = {

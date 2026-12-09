@@ -83,3 +83,13 @@ export function strikeLoad(player, result) {
 
 export function counterDuration(player) { return player.gear?.counterDuration ?? 1.4; }
 export function counterMultiplier(player) { return player.counterAttack ? (player.gear?.counterPower ?? 1.25) : 1; }
+
+/** Integrate advance over the swing phase; faster timing no longer shortens it. */
+export function strikeDrive(player, dt) {
+  if (player.heavy || player.attackTime <= 0 || player.attackDuration <= 0) return 0;
+  const base = STRIKES[player.combo];
+  const from = 1-player.attackTime/player.attackDuration;
+  const to = from+dt/player.attackDuration;
+  const fraction = Math.max(0,Math.min(.4,to)-Math.max(.16,from));
+  return base.drive*base.duration*fraction/.24;
+}

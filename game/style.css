@@ -61,3 +61,13 @@
 .salvage-label .npc-name{color:#f0dfbb}
 .salvage-label .npc-role{color:#d4bf9a}
 @media(max-width:480px){.gear-overview{grid-template-columns:1fr}.gear-overview>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.gear-overview span{margin:0}.gear-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.gear-tab{flex-direction:row;min-height:44px}}
+
+/* Actual fitted-to-candidate values, compact enough for a narrow folio. */
+.gear-comparison{width:100%;border-collapse:collapse;margin-top:12px;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums}
+.gear-comparison th,.gear-comparison td{padding:7px 4px;border-top:1px solid #a5a7aa24;text-align:left;font-weight:400}
+.gear-comparison thead th{font-size:9px;letter-spacing:.04em;color:#b0b2b5}
+.gear-comparison td{text-align:right;white-space:normal}
+.gear-comparison thead th:not(:first-child){text-align:right}
+.gear-comparison tbody td:last-child{color:#e1e4dc;font-weight:500}
+.modal .gear-footnote{font-size:10px;color:#b0b2b5;margin:5px 0}
+@media(max-width:480px){.gear-comparison th,.gear-comparison td{padding:6px 2px;font-size:10px}.gear-comparison th:first-child{width:40%}}

@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import { MARLBANK_ENCOUNTERS } from './encounters.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
 // Marlbank is an authored working shore. Coordinates stay in world metres; characters are ~2m tall.
@@ -282,7 +283,7 @@ export function createWorld(scene,{quality='high'}={}){
   return {
     spawn:{x:0,z:14}, bounds, colliders, occluders,
     interactables:[{id:'siv',x:2,z:12,label:'Siv',kind:'npc'},{id:'ada',x:-3,z:12,label:'Ada Sen',kind:'npc'},{id:'ferry',x:-10,z:15,label:'Ferry boarding',kind:'repair'},{id:'gauge',x:-7,z:-5,label:'Read the fallen gauge',kind:'inspect'},{id:'supply',x:11,z:0,label:'Marlbank stores',kind:'supply'},{id:'sluice',x:0,z:-27,label:'South Cut handwheel',kind:'repair'}],
-    enemySpawns:[{kind:'drowned',x:-9.8,z:-10.3},{kind:'drowned',x:-3.7,z:-13.7},{kind:'drowned',x:4.2,z:-12.1},{kind:'drowned',x:8.6,z:-18.8},{kind:'drowned',x:-5.9,z:-22.7},{kind:'warden',x:0,z:-24.3}],
+    enemySpawns:MARLBANK_ENCOUNTERS,
     landmarks:[{name:'Low Quay',x:0,z:13},{name:'Gauge Steps',x:-6,z:-5},{name:'Reedward',x:15,z:-3},{name:'South Cut',x:0,z:-27}],
     heightAt:GROUND,
     isWalkable(x,z){return inside(x,z)||(x>-11.55&&x<-8.45&&z>16&&z<21.9)||(x>8.5&&x<15&&z>17.55&&z<19.65);},

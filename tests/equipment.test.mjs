@@ -1,8 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EQUIPMENT, EQUIPMENT_SLOTS, equipmentDrops, recoveredEquipment, equipItem, equipmentProfile, pendingEquipment, collectEquipmentDrop } from '../game/equipment.js';
-import { createProgress, recordDefeat, interact, loadProgress, serializeProgress, evaluateBrace, objectives } from '../game/systems.js';
-import { STRIKES, RELEASE, equippedStrike, startStrike, startDodge, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier } from '../game/player-combat.js';
+import { EQUIPMENT, EQUIPMENT_SLOTS, equipmentDrops, recoveredEquipment, equipItem, equipmentProfile, pendingEquipment, collectEquipmentDrop, canReachEquipment, canRefitEquipment } from '../game/equipment.js';
+import { createProgress, recordDefeat, interact, loadProgress, serializeProgress, evaluateBrace, objectives, safeSalvagePosition, salvagePathClear, canStandAt } from '../game/systems.js';
+import { STRIKES, RELEASE, equippedStrike, startStrike, startDodge, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, strikeDrive } from '../game/player-combat.js';
+
+import { MARLBANK_ENCOUNTERS, encounterFor } from '../game/encounters.js';
+import { equipmentComparison } from '../game/equipment-comparison.js';
+
+function defeatAndRecover(p,id,options={}) {
+  assert.equal(recordDefeat(p,id,options),true);
+  const point=p.equipmentGround[id];
+  assert.ok(point,'a defeated authored encounter must leave a bundle');
+  assert.equal(collectEquipmentDrop(p,id,point),true);
+}
 
 function player(gear = {}, more = {}) {
   return { hp: 100, stamina: 100, staminaDelay: 0, load: 40, facing: 0, x: 0, z: 0,
@@ -17,7 +27,7 @@ test('every encounter and the stores supply unique authored equipment, separate 
   for (let i = 0; i < 6; i++) {
     const id = `marlbank-${i}`;
     assert.equal(equipmentDrops(id).length, 2);
-    assert.equal(recordDefeat(p, id, { fitting: i >= 2 && i <= 4, boss: i === 5 }), true);
+    defeatAndRecover(p, id, { fitting: i >= 2 && i <= 4, boss: i === 5 });
     assert.equal(recordDefeat(p, id), false);
     assert.equal(recoveredEquipment(p).length, 2*(i + 1));
   }
@@ -35,8 +45,8 @@ test('owned items are mutually exclusive within a slot and persist; stock can al
   const p = createProgress();
   assert.equal(equipItem(p, 'hammer', 'short-socket'), false);
   interact('supply', p);
-  recordDefeat(p, 'marlbank-0');
-  recordDefeat(p, 'marlbank-3');
+  defeatAndRecover(p, 'marlbank-0');
+  defeatAndRecover(p, 'marlbank-3');
   assert.equal(equipItem(p, 'harness', 'short-socket'), false);
   assert.equal(equipItem(p, '__proto__', 'short-socket'), false);
   assert.equal(equipItem(p, 'hammer', 'short-socket'), true);
@@ -76,8 +86,8 @@ test('all three stock slots preserve the original combat rules', () => {
 test('each hammer part changes both its benefit and cost, without altering the base strike table', () => {
   const p = createProgress();
   interact('supply', p);
-  recordDefeat(p, 'marlbank-3');
-  recordDefeat(p, 'marlbank-4');
+  defeatAndRecover(p, 'marlbank-3');
+  defeatAndRecover(p, 'marlbank-4');
   equipItem(p, 'hammer', 'short-socket');
   let actor = player(equipmentProfile(p));
   assert.equal(startStrike(actor, 0), true);
@@ -103,7 +113,7 @@ test('each hammer part changes both its benefit and cost, without altering the b
 
 test('harnesses change brace timing or resource exchange but preserve directional and exhaustion rules', () => {
   const p = createProgress();
-  for (const id of ['marlbank-1','marlbank-2','marlbank-5']) recordDefeat(p, id);
+  for (const id of ['marlbank-1','marlbank-2','marlbank-5']) defeatAndRecover(p, id);
   const attack = { x: 0, z: 1, guardDamage: 14 };
   equipItem(p, 'harness', 'shell-pad');
   let actor = player(equipmentProfile(p));
@@ -128,7 +138,7 @@ test('harnesses change brace timing or resource exchange but preserve directiona
 
 test('footwear affects actual dodge admission and spend plus running drain', () => {
   const p = createProgress();
-  recordDefeat(p, 'marlbank-0');
+  defeatAndRecover(p, 'marlbank-0');
   interact('supply', p);
   equipItem(p, 'footwear', 'shell-heel');
   let actor = player(equipmentProfile(p), { stamina: 18 });
@@ -170,19 +180,20 @@ test('enemy bundles persist at the defeat point and cannot be equipped before ne
   assert.equal(recoveredEquipment(loadProgress(serializeProgress(loaded))).length,2);
 });
 
-test('save migration filters unknown, invalid and unearned bundles; pending items cannot be fitted', () => {
+test('save migration repairs invalid known bundles, filters unearned bundles and blocks pending equipment', () => {
   const p=createProgress();
   recordDefeat(p,'marlbank-0',{dropPosition:{x:-9,z:-10}});
   recordDefeat(p,'marlbank-1');
   const saved=loadProgress({...p,equipmentGround:{...p.equipmentGround,'marlbank-5':{x:0,z:0},'marlbank-1':{x:Infinity,z:0},'__proto__':{x:1,z:1}},equipment:{footwear:'shell-heel',harness:'shell-pad'}});
-  assert.deepEqual(pendingEquipment(saved),[{source:'marlbank-0',x:-9,z:-10}]);
-  assert.deepEqual(saved.equipment,{hammer:null,harness:'shell-pad',footwear:null});
-  assert.equal(recoveredEquipment(saved).length,2);
+  const home=encounterFor('marlbank-1');
+  assert.deepEqual(pendingEquipment(saved),[{source:'marlbank-0',x:-9,z:-10},{source:'marlbank-1',x:home.x,z:home.z}]);
+  assert.deepEqual(saved.equipment,{hammer:null,harness:null,footwear:null});
+  assert.equal(recoveredEquipment(saved).length,0);
 });
 
 test('new hammer choices change load routing, cadence and release geometry with their stated costs', () => {
   const p=createProgress();
-  for(const id of ['marlbank-0','marlbank-2','marlbank-5'])recordDefeat(p,id);
+  for(const id of ['marlbank-0','marlbank-2','marlbank-5'])defeatAndRecover(p,id);
   equipItem(p,'hammer','rear-joint-shim');
   let a=player(equipmentProfile(p));
   assert.equal(strikeLoad(a,{exposed:true}),19);
@@ -200,7 +211,7 @@ test('new hammer choices change load routing, cadence and release geometry with 
 });
 
 test('new harness choices alter the counter window or recovery stance, never both', () => {
-  const p=createProgress();recordDefeat(p,'marlbank-3');interact('supply',p);
+  const p=createProgress();defeatAndRecover(p,'marlbank-3');interact('supply',p);
   equipItem(p,'harness','shoulder-catch');
   let a=player(equipmentProfile(p),{counterAttack:true});
   assert.equal(counterDuration(a),2.1);assert.equal(counterMultiplier(a),1.15);
@@ -212,7 +223,7 @@ test('new harness choices alter the counter window or recovery stance, never bot
 });
 
 test('new footwear modifies real movement or dodge protection without overriding commitment', () => {
-  const p=createProgress();recordDefeat(p,'marlbank-1');recordDefeat(p,'marlbank-4');interact('supply',p);
+  const p=createProgress();defeatAndRecover(p,'marlbank-1');defeatAndRecover(p,'marlbank-4');interact('supply',p);
   equipItem(p,'footwear','ribbed-toe');
   let a=player(equipmentProfile(p));assert.equal(movementPace(a),2.1);
   a.bracing=false;assert.equal(movementPace(a),4.05);
@@ -222,4 +233,85 @@ test('new footwear modifies real movement or dodge protection without overriding
   a.stamina=26;assert.equal(startDodge(a,{x:1,z:0}),true);assert.equal(a.invulnerable,.32);assert.equal(a.stamina,0);
   equipItem(p,'footwear','tow-strap');a=player(equipmentProfile(p),{bracing:false});
   assert.equal(movementPace(a,true),6.2);recoverStamina(a,1,true);assert.equal(a.stamina,88);
+});
+
+test('authored IDs are stable, unique and cover every enemy reward',()=>{
+  assert.equal(new Set(MARLBANK_ENCOUNTERS.map(e=>e.id)).size,MARLBANK_ENCOUNTERS.length);
+  for(const item of EQUIPMENT)assert.ok(item.source==='supply-cache'||encounterFor(item.source));
+  for(const enemy of MARLBANK_ENCOUNTERS){
+    const p=createProgress();recordDefeat(p,enemy.id);
+    assert.deepEqual(pendingEquipment(p),[{source:enemy.id,x:enemy.x,z:enemy.z}]);
+    assert.equal(recoveredEquipment(p).length,0);
+  }
+});
+
+test('salvage clearance repairs obstructed and off-shore points without hiding them in scenery',()=>{
+  const world={colliders:[{x:0,z:0,w:2,d:2}],isWalkable:(x,z)=>Math.abs(x)<6&&Math.abs(z)<6,
+    interactables:[{x:3,z:0}],spawn:{x:4,z:4}};
+  for(const point of [{x:0,z:0},{x:90,z:90},{x:3,z:0}]){
+    const safe=safeSalvagePosition(point,{x:2,z:2},world);
+    assert.equal(canStandAt(safe,world.colliders,world.isWalkable,.45),true);
+    assert.ok(Math.hypot(safe.x-3,safe.z)>=1.1);
+  }
+  const a={x:-1.3,z:0},b={x:.7,z:0};
+  assert.equal(salvagePathClear(a,b,world),false);
+  assert.equal(canReachEquipment(b,a,(from,to)=>salvagePathClear(from,to,world)),false);
+  assert.equal(salvagePathClear({x:-3,z:2},{x:-1.5,z:2},world),true);
+});
+
+test('pickup cannot cross scenery or exceed the same distance as its prompt',()=>{
+  const p=createProgress();recordDefeat(p,'marlbank-0',{dropPosition:{x:0,z:0}});
+  assert.equal(collectEquipmentDrop(p,'marlbank-0',{x:2.11,z:0}),false);
+  assert.equal(collectEquipmentDrop(p,'marlbank-0',{x:1,z:0},()=>false),false);
+  assert.equal(collectEquipmentDrop(p,'marlbank-0',{x:2.1,z:0},()=>true),true);
+  assert.equal(pendingEquipment(p).length,0);
+});
+
+test('refitting cannot be used while committed, counter-ready, or pursued',()=>{
+  const a=player({}, {bracing:false});
+  assert.equal(canRefitEquipment(a,[]),true);
+  for(const state of [{attackTime:.1},{dodgeTime:.1},{counter:.1},{guardBroken:.1},{hp:0}]){
+    assert.equal(canRefitEquipment({...a,...state},[]),false);
+  }
+  assert.equal(canRefitEquipment(a,[{x:6.4,z:0,hp:10,state:'idle'}]),false);
+  assert.equal(canRefitEquipment(a,[{x:8,z:0,hp:10,state:'chase'}]),false);
+  assert.equal(canRefitEquipment(a,[{x:8,z:0,hp:10,state:'return'}]),true);
+  assert.equal(canRefitEquipment(a,[{x:1,z:0,hp:0,state:'dead'}]),true);
+});
+
+test('faster strike cadence preserves the intended forward drive at different fixed steps',()=>{
+  const travel=(duration,dt)=>{
+    const a=player({}, {bracing:false,attackDuration:duration,attackTime:duration});
+    let total=0;
+    while(a.attackTime>0){total+=strikeDrive(a,dt);a.attackTime=Math.max(0,a.attackTime-dt);}
+    return total;
+  };
+  const base=travel(STRIKES[0].duration,1/60),quick=travel(STRIKES[0].duration*.9,1/60);
+  assert.ok(Math.abs(base-quick)<1e-9);
+  assert.ok(Math.abs(base-travel(STRIKES[0].duration,1/30))<1e-9);
+});
+
+test('every item exposes real stock and fitted comparisons, and every legal kit survives a save',()=>{
+  const p=createProgress();
+  for(const encounter of MARLBANK_ENCOUNTERS)defeatAndRecover(p,encounter.id);
+  interact('supply',p);
+  const options=Object.fromEntries(EQUIPMENT_SLOTS.map(slot=>[slot.id,[null,...EQUIPMENT.filter(item=>item.slot===slot.id).map(item=>item.id)]]));
+  for(const item of EQUIPMENT){
+    const comparison=equipmentComparison(p,item.slot,item.id);
+    assert.ok(comparison.rows.length>=2,item.name);
+    for(const row of comparison.rows){assert.notEqual(row.from,row.to);assert.ok(!/NaN|undefined/.test(row.from+row.to));}
+  }
+  equipItem(p,'hammer','return-stop');
+  const transfer=equipmentComparison(p,'hammer','transfer-collar');
+  assert.deepEqual(transfer.rows,[{label:'Release radius (m)',from:'4.75',to:'3.4'},{label:'Release impact',from:'54',to:'84'}]);
+  assert.equal(equipmentComparison(p,'hammer','return-stop').baseline,'Stock');
+  let count=0;
+  for(const hammer of options.hammer)for(const harness of options.harness)for(const footwear of options.footwear){
+    p.equipment={hammer,harness,footwear};
+    assert.deepEqual(loadProgress(serializeProgress(p)).equipment,p.equipment);
+    const gear=equipmentProfile(p);
+    assert.ok(Object.values(gear).every(Number.isFinite));
+    count++;
+  }
+  assert.equal(count,252);
 });
