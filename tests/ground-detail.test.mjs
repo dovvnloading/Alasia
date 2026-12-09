@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addGroundDetail, addPavingWear, addTerrainSkin, terrainColor, weatheredSettColor, addPlankWear, addTidalTraces } from '../game/ground-detail.js';
+import { addGroundDetail, addPavingWear, addTerrainSkin, terrainColor, weatheredSettColor, addPlankWear, addTidalTraces, addDrainDeposits, addQuayCopingWear, addFieldRemnants, addWorkRemnants } from '../game/ground-detail.js';
 
 function seeded(seed = 91472) {
   return () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
@@ -135,4 +135,40 @@ test('tidal traces are sparse and avoid slopes, paths and authored objects', () 
     assert.ok(z>0 || z<-6);
     assert.ok(y-heightAt(x,z)>.014 && y-heightAt(x,z)<.020);
   }
+});
+
+
+test('drain mineral buildup and quay coping deposits stay on their supporting surfaces',()=>{
+  const batch=new RecordingBatch(),rand=seeded();
+  for(let i=0;i<100;i++)addDrainDeposits(batch,{x:5.3,z:12,rand,grated:i%2===0});
+  for(const {points} of batch.triangles)for(const [x,y,z] of points){
+    assert.ok(Math.abs(x-5.3)<.31 && Math.abs(z-12)<.20);
+    assert.ok(y>=.064 && y<=.079);
+  }
+  const coping=new RecordingBatch();
+  for(let i=0;i<100;i++)addQuayCopingWear(coping,{x:3,z:18.2,y:.12,rand});
+  for(const {points} of coping.triangles)for(const [x,y,z] of points){
+    assert.ok(Math.abs(x-3)<.365 && Math.abs(z-18.2)<.36);
+    assert.ok(y>.12 && y<.127);
+  }
+});
+
+test('field remnants and work vignettes stay outside the lanes and have bounded height',()=>{
+  const shore=[[-24,-37],[24,-37],[24,20],[-24,20]];
+  const inside=(x,z)=>Math.abs(x)<24 && z>-37 && z<20;
+  const heightAt=(x,z)=>z>=0?0:z<=-6?.8:-z*.8/6;
+  const pathAt=(x,z)=>Math.abs(x)<7;
+  const pavingMargin=()=>1;
+  const colliders=[{x:12,z:-9,w:1.5,d:1.5}];
+  const options={shore,inside,heightAt,pathAt,pavingMargin,colliders,surfaceBreaks:[-6,0],rand:seeded()};
+  const batch=new RecordingBatch(),fields=addFieldRemnants(batch,options);
+  const work=addWorkRemnants(batch,{...options,exclusions:fields.reserved,rand:seeded(52319)});
+  assert.ok(fields.stats.fieldRows>10 && fields.stats.fieldSegments>80 && fields.stats.stubble>10);
+  assert.ok(work.stats.nets>0 && work.stats.pottery>0 && work.stats.reedBundles>0 && work.stats.repairKits>0);
+  for(const {points} of batch.triangles)for(const [x,y,z] of points){
+    assert.ok([x,y,z].every(Number.isFinite) && inside(x,z) && !pathAt(x,z));
+    assert.ok(!(Math.abs(x-12)<.75 && Math.abs(z+9)<.75));
+    assert.ok(y-heightAt(x,z)>0 && y-heightAt(x,z)<.20);
+  }
+  assert.ok(batch.triangles.length<4000);
 });
