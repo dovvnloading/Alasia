@@ -391,7 +391,7 @@ export function addFieldRemnants(batch, options) {
       let drawn=false;
       for(let u=-site.w/2+.24;u<site.w/2-.18;u+=.43){
         const [x,z]=point(u,v+.045*Math.sin(u*1.9));
-        if(!shoulderClear(options,x,z,.28))continue;
+        if(!shoulderClear(options,x,z,.34))continue;
         const a=point(u-.215,v),b=point(u+.215,v+.025*Math.sin(u*2));
         ribbon(batch,a,b,.18,(px,pz)=>heightAt(px,pz)+.024,0x58665e);
         const c=point(u-.205,v+.16),d=point(u+.205,v+.16);
