@@ -80,3 +80,36 @@ jobs:
       - name: Deploy the verified build
         id: deployment
         uses: actions/deploy-pages@v4
+
+  published-smoke:
+    name: Check the published game
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.deploy.result == 'success'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - name: Check out the acceptance test
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned acceptance-only browser packages
+        timeout-minutes: 2
+        run: npm install --no-save --package-lock=false playwright@1.62.1 @sparticuz/chromium@158.0.1
+      - name: Exercise the published HTTPS game
+        run: npm run test:published
+      - name: Upload published game evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: published-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/published-*.json
+            test-results/published-*.png
+          if-no-files-found: warn
+          retention-days: 7

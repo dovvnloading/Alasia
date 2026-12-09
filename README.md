@@ -2,9 +2,9 @@
 
 *A maritime dark-fantasy action RPG.*
 
-## Play Orren — The long board
+## [Play Orren — The long board](https://dovvnloading.github.io/Alasia/)
 
-**Publishing status:** the playable build and GitHub Pages workflow are implemented. GitHub currently requires a plan upgrade or a public repository to publish this private repository. The deployment URL will be added once publication is enabled.
+The game is live on GitHub Pages. Open the link in a browser with WebGL 2 support, then choose **Enter Orren**. No install or account is required.
 
 Walk the low shore as a **Shorer** in a short, complete field mission. Speak to Siv, read the displaced gauge, recover three iron fittings, break the load at South Cut, and bring the ferry crew a shore that will hold. The harbor, characters, work tools and props are built from original voxel geometry, with a muted slate, chalk, moss and rust palette.
 

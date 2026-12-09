@@ -23,6 +23,7 @@ This prototype establishes movement, combat, interaction, authored voxel environ
 | `game/vendor/` | Pinned Three.js browser modules and upstream license. No runtime CDN request is necessary. |
 | `tests/systems.test.mjs` | Deterministic tests for the field mission and the underlying movement, combat and persistence rules. |
 | `tests/browser-journey.mjs`, `tests/mobile-acceptance.mjs` | Optional isolated Chromium acceptance tests using real keyboard and touch input. |
+| `tests/published-smoke.mjs` | Short real-browser smoke test against the published GitHub Pages URL. |
 | `scripts/` | Dependency-free Node.js syntax checks, static build and development/preview server. |
 
 Environment and character geometry are created procedurally from authored dimensions and palettes. Repeated detail is combined into larger vertex-colored meshes instead of giving every small voxel its own draw call. Characters use separate articulated parts so their work tools, coats and limbs can move. These are implementation choices, not a measured performance guarantee.
@@ -67,7 +68,9 @@ The build copies `index.html`, `.nojekyll`, `LICENSE`, `game/` and `studies/` in
 
 The repository Pages source must be set to **GitHub Actions**. `.github/workflows/pages.yml` runs syntax checking, automated tests and the static build for pull requests and pushes to `main`. Only a successful `main` build is uploaded and deployed. A manual workflow run is also supported; deployment is restricted to `main`.
 
-Publication is enabled automatically for public repositories. A private repository must have a GitHub plan that supports Pages and the repository Actions variable `ENABLE_PRIVATE_PAGES` set to `true`. Validation and builds still run when publication is disabled. At implementation time, GitHub's settings explicitly reported that the current private Alasia repository needed a plan upgrade or a visibility change. No repository visibility was changed as part of this implementation.
+The game is published at **https://dovvnloading.github.io/Alasia/**. Alasia is a public repository and its Pages source is GitHub Actions. The first public deployment succeeded on 9 December 2026 ([deployment run](https://github.com/dovvnloading/Alasia/actions/runs/48379439723)).
+
+Publication is enabled automatically for public repositories. A private fork must have a GitHub plan that supports Pages and the repository Actions variable `ENABLE_PRIVATE_PAGES` set to `true`. Validation and builds still run when publication is disabled.
 
 The workflow follows GitHub's documented custom workflow sequence: configure Pages, upload the static artifact, then deploy it in a dependent job with `pages: write` and `id-token: write`. Deployment uses the `github-pages` environment. All game assets are addressed relative to the root HTML or their importing module, allowing deployment at `/Alasia/` rather than requiring a domain root.
 
@@ -85,7 +88,7 @@ Syntax checks and state tests do not establish rendering quality or a frame-rate
 
 ### Browser acceptance
 
-The optional browser tests start their own static server and use an isolated Chromium profile. They drive normal keyboard, pointer and touch input. The `?debug=1` query exposes a read-only `window.__alasia.snapshot()` for assertions; it does not provide a way to move characters, grant items or change mission state.
+The local browser tests start their own static server and use an isolated Chromium profile. They drive normal keyboard, pointer and touch input. The `?debug=1` query exposes a read-only `window.__alasia.snapshot()` for assertions; it does not provide a way to move characters, grant items or change mission state.
 
 On a development machine, install the optional test tools without changing the project lockfile:
 
@@ -94,15 +97,18 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 npm run test:browser
 npm run test:touch
+npm run test:published
 ```
 
-`CHROMIUM_EXECUTABLE_PATH` can select an existing Chromium binary. The scripts also support the optional `@sparticuz/chromium` package for environments where a portable browser is needed. The browser tests write screenshots and JSON evidence to the ignored `test-results/` directory. These tools are not downloaded by the game, the normal build or the Pages workflow.
+`CHROMIUM_EXECUTABLE_PATH` can select an existing Chromium binary for the local journey and touch tests. The scripts also support the optional `@sparticuz/chromium` package for environments where a portable browser is needed. The browser tests write screenshots and JSON evidence to the ignored `test-results/` directory. These tools are not downloaded by the game or the normal build.
+
+After a successful Pages deployment, a separate CI job installs pinned Playwright and portable Chromium packages and runs `tests/published-smoke.mjs` against the actual HTTPS page. It checks loading, rendering, movement, the Siv interaction and pause behavior, then uploads screenshots and JSON evidence. Pull-request validation and the static build remain independent of browser downloads.
 
 The desktop script follows Siv's work order, records the gauge, collects fittings through actual play, fights the keeper, repairs South Cut, returns to Siv and reloads the completed save. It also checks that opening the journal pauses the simulation. The touch script checks simultaneous joystick movement and bracing, independent finger releases, the Siv conversation, the journal, the chart, pause/resume and HUD bounds in portrait and landscape.
 
 On 9 December 2026, the complete desktop journey passed in isolated Chromium 158.0.8127.0: all six enemies were defeated, all three fittings were recovered, the sluice was repaired, the ending was reached, and a real reload/Continue preserved completion and the defeated actors. The run produced no page or console errors. Touch acceptance separately passed at 390 × 844 and 844 × 390 with no page or console errors, including simultaneous movement/bracing and independent finger releases.
 
-These are browser acceptance results and viewport/input emulation, not physical-device performance measurements. Actual desktop game and title captures are saved in `docs/04-presentation/`. Physical iOS/Android devices and other browser engines still need compatibility and performance testing. The live GitHub Pages URL also needs a final smoke check after publication is enabled.
+These are browser acceptance results and viewport/input emulation, not physical-device performance measurements. Actual desktop game and title captures are saved in `docs/04-presentation/`. Physical iOS/Android devices and other browser engines still need compatibility and performance testing. Each successful deployment is followed by the separate hosted smoke check described above; its screenshots and JSON evidence are retained in GitHub Actions.
 
 ## Asset provenance
 
