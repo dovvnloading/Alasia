@@ -423,3 +423,84 @@ export function addApronDetails(batch,options){
   }
   return {stats,reserved};
 }
+
+
+// Low, broad, fleshy leaves create visually continuous masses at the gameplay
+// camera distance. They are shallow enough to walk over and have no colliders.
+function rosette(batch,x,z,heightAt,rand,scale,quality) {
+  const leaves=quality==='balanced'?5:8;
+  for(let i=0;i<leaves;i++){
+    const a=i*TAU/leaves+rand()*.33,cs=Math.cos(a),sn=Math.sin(a);
+    const len=scale*(.17+rand()*.20),w=scale*(.055+rand()*.06);
+    const y=heightAt(x,z)+.024;
+    const root=[x,y,z];
+    const p=(u,v,h)=>[x+cs*u-sn*v,y+h,z+sn*u+cs*v];
+    const mid=p(len*.53,0,.09*scale),left=p(len*.55,-w,.045*scale),right=p(len*.55,w,.047*scale),tip=p(len,0,.021*scale);
+    const color=pick([0x728d61,0x819668,0x566f4f,0x627f54,0x9b9c70],rand);
+    for(const [a,b,c,s] of [[root,mid,left,.87],[root,right,mid,.99],[left,mid,tip,.83],[mid,right,tip,1.04]]){
+      batch.triangle(a,b,c,color,s);
+      batch.triangle(c,b,a,color,s*.88);
+    }
+  }
+}
+
+// Larger field-margin growth and shingle bands, placed after the small authored
+// scenes. The spatial mask preserves a continuous quiet strip along the lanes.
+export function addLivingMargins(batch,options) {
+  const {heightAt,rand,quality='high',soilBatch,baseColor}=options;
+  const patches=[
+    [9.3,-9.7,5.4,8.4],[9.4,-15.4,4.2,5.1],[13.4,-5.8,4.6,4.0],
+    [-8.4,-10.7,4.5,6.3],[-13.8,-10.3,5.4,6.4],[-15.9,-19.1,4.8,7.0],
+    [10.5,-22.7,4.5,6.0],[14.2,-26.1,5.7,6.4],[-11.4,-27.6,5.0,5.2],
+    [17.5,8.0,4.7,6.3],[-17.3,8.2,4.5,7.1],[-17.8,-3.4,4.3,6.2]
+  ];
+  const placed=[],stats={leafMats:0,wrackBands:0,wrackFragments:0};
+  const step=quality==='balanced'?.99:.69;
+  const surface=(px,pz)=>heightAt(px,pz)+.015;
+  for(const [cx,cz,w,d] of patches){
+    for(let v=-d/2+.2;v<d/2;v+=step)for(let u=-w/2+.2;u<w/2;u+=step){
+      const x=cx+u+(rand()-.5)*step*.54,z=cz+v+(rand()-.5)*step*.54;
+      const field=.5+.5*Math.sin(x*.97+z*.53+Math.sin(z*.79));
+      if(rand()>.35+field*.47||!clear(options,x,z,.40))continue;
+      if(placed.some(p=>Math.hypot(p.x-x,p.z-z)<.43))continue;
+      placed.push({x,z});
+      if(soilBatch)soilDeposit(soilBatch,{x,z,rx:.37,rz:.28,angle:rand()*TAU,
+        baseY:.013,heightAt,baseColor,color:pick([0x526c4b,0x586c49,0x687a52],rand),rand});
+      rosette(batch,x,z,heightAt,rand,.88+rand()*.28,quality);
+      if(rand()>.58){
+        const a=rand()*TAU,px=x+Math.cos(a)*.15,pz=z+Math.sin(a)*.15;
+        grassCluster(batch,px,pz,heightAt,rand,quality,false);
+      }
+      stats.leafMats++;
+    }
+  }
+  // Washed shingle and straw-coloured tidal wrack follow the coastline rather
+  // than being distributed independently across the whole map.
+  const {shore}=options;
+  for(let i=0;i<shore.length;i++){
+    const a=shore[i],b=shore[(i+1)%shore.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    const tx=dx/len,tz=dz/len,nx=-tz,nz=tx;
+    for(let s=.65;s<len-.4;s+=quality==='balanced'?1.9:1.25){
+      if(rand()>.73)continue;
+      const ox=a[0]+tx*s,oz=a[1]+tz*s;
+      const sign=options.inside(ox+nx,oz+nz)?1:-1;
+      const off=.65+rand()*.47,x=ox+nx*off*sign,z=oz+nz*off*sign;
+      if(!clear(options,x,z,.46))continue;
+      if(soilBatch)soilDeposit(soilBatch,{x,z,rx:.46,rz:.23,angle:Math.atan2(tz,tx),baseY:.012,
+        heightAt,baseColor,color:0x716d58,rand});
+      const count=quality==='balanced'?5:9;
+      for(let j=0;j<count;j++){
+        const u=(rand()-.5)*.70,v=(rand()-.5)*.31,px=x+tx*u+nx*v,pz=z+tz*u+nz*v;
+        const r=.027+rand()*.066;
+        pebble(batch,px,pz,r,surface,rand,pick([0x929b8f,0x727e77,0xa1a292,0x737874,0x9d927b],rand));
+        if(j%3===0){
+          flatRibbon(batch,[px-.065*tx,pz-.065*tz],[px+.086*tx+.022*nx,pz+.086*tz+.022*nz],.022,
+            (a,b)=>heightAt(a,b)+.037,0x95896b);
+        }
+        stats.wrackFragments++;
+      }
+      stats.wrackBands++;
+    }
+  }
+  return stats;
+}

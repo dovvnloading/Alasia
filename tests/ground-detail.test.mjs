@@ -170,5 +170,6 @@ test('field remnants and work vignettes stay outside the lanes and have bounded 
     assert.ok(!(Math.abs(x-12)<.75 && Math.abs(z+9)<.75));
     assert.ok(y-heightAt(x,z)>0 && y-heightAt(x,z)<.21);
   }
-  assert.ok(batch.triangles.length<4000);
+  // Raised 5-face field profiles plus crop stubble have a larger fixed budget.
+  assert.ok(batch.triangles.length<6500);
 });

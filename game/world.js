@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { addGroundDetail, addTerrainSkin, weatheredSettColor, terrainColor, addPlankWear, addTidalTraces, addDrainDeposits, addFieldRemnants, addWorkRemnants } from './ground-detail.js';
-import { addHandSetPaving, mortarColor, soilDeposit, addCoastalBeds, addHarborVignettes, addPavingJoint, naturalTuft, addQuayCap, addQuayFace, addApronDetails } from './ground-landscape.js';
+import { addHandSetPaving, mortarColor, soilDeposit, addCoastalBeds, addHarborVignettes, addPavingJoint, naturalTuft, addQuayCap, addQuayFace, addApronDetails, addLivingMargins } from './ground-landscape.js';
 import { createMineralMaterial, addMineralUVs } from './ground-material.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
@@ -314,8 +314,10 @@ export function createWorld(scene,{quality='high'}={}){
   groundOptions.exclusions.push(...apron.reserved);
   const beds=addCoastalBeds(floorDetail,{...groundOptions,rand:seeded(22479)});
   // Plants are visual ground cover; do not exclude entire areas from the lower-level shell scatter.
+  const livingMargins=addLivingMargins(floorDetail,{...groundOptions,rand:seeded(31821),soilBatch:ground,baseColor:terrainColor,
+    exclusions:[...groundOptions.exclusions,...[[-9.8,-10.3],[-3.7,-13.7],[4.2,-12.1],[8.6,-18.8],[-5.9,-22.7],[0,-24.3]].map(([x,z])=>({x,z,w:1.6,d:1.6}))]});
   const groundDetail=addGroundDetail(floorDetail,{...groundOptions,rand:floorRand,paintPatch:patch=>soilDeposit(ground,{...patch,baseY:.006,heightAt:GROUND,baseColor:terrainColor})});
-  Object.assign(groundDetail,fields.stats,work.stats,vignettes.stats,apron.stats,beds.stats,{handSetStones,jointClusters},addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
+  Object.assign(groundDetail,fields.stats,work.stats,vignettes.stats,apron.stats,beds.stats,livingMargins,{handSetStones,jointClusters},addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
   groundDetail.terrainTriangles=terrainTriangles;
   groundDetail.surfaceTriangles=ground.indices.length/3;
   groundDetail.wetTriangles=wetDetail.indices.length/3;

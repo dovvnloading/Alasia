@@ -82,7 +82,8 @@ function snapshot(quality) {
     assert.ok(stats.handSetStones>1600 && stats.jointClusters>30);
     assert.ok(stats.grassClumps>80 && stats.beds>5);
     assert.ok(stats.netMats+stats.cargoPatches+stats.reedMats+stats.stoneRepairs>2);
-    assert.ok(stats.surfaceTriangles<110000);
+    assert.ok(stats.surfaceTriangles<125000);
+    assert.ok(stats.leafMats>65 && stats.wrackBands>15 && stats.wrackFragments>65);
     assert.ok(stats.apronClusters>=5 && stats.ropeGear>0 && stats.fishBoards>0 && stats.cargoGear>0);
     assert.ok(stats.fieldRows>=16 && stats.fieldSegments>100 && stats.stubble>30);
     assert.ok(stats.nets>0 && stats.pottery>0 && stats.reedBundles>0 && stats.repairKits>0);
@@ -113,8 +114,8 @@ function snapshot(quality) {
 
 test('Marlbank ground dressing builds bounded real meshes at both quality settings',()=>{
   const high=snapshot('high'),balanced=snapshot('balanced');
-  assert.ok(high.stats.triangles<75000);
-  assert.ok(balanced.stats.triangles<45000);
+  assert.ok(high.stats.triangles<100000);
+  assert.ok(balanced.stats.triangles<60000);
   assert.ok(balanced.stats.triangles<high.stats.triangles*.85);
   assert.equal(high.colliders.length,78);
   assert.deepEqual(high.spawn,{x:0,z:14});

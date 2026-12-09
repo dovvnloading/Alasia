@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 
 // Seamless, deterministic noise; the broad terrain colours still come from vertices.
-// The colour texture is linear and close to white so it does not flatten the
+// The linear colour texture modulates light and shade without flattening the
 // intentional colour contrast between setts, silt, repaired stone and field clay.
 function hash(x,z,seed) {
   let v = Math.imul(x+seed,0x9e3779b1) ^ Math.imul(z-seed,0x85ebca77);
