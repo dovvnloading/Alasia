@@ -4,11 +4,15 @@
 
 ## Play Orren — The long board
 
-**[Launch the playable prototype](https://dovvnloading.github.io/Alasia/)**
+**Publishing status:** the playable build and GitHub Pages workflow are implemented. GitHub currently requires a plan upgrade or a public repository to publish this private repository. The deployment URL will be added once publication is enabled.
 
 Walk the low shore as a **Shorer** in a short, complete field mission. Speak to Siv, read the displaced gauge, recover three iron fittings, break the load at South Cut, and bring the ferry crew a shore that will hold. The harbor, characters, work tools and props are built from original voxel geometry, with a muted slate, chalk, moss and rust palette.
 
 This is a single-player browser prototype of Orren, with exploration, conversations, telegraphed combat, bracing and load release, a keeper encounter, a field journal, a shore chart and local progress saves. It includes one playable profession and one mission. The wider campaign, other islands and the Sounder and Linewright professions remain design work.
+
+![The playable Orren harbor, with detailed voxel characters, weathered masonry, workboats and a muted interface](docs/04-presentation/orren-prototype-play.jpg)
+
+*Actual in-game capture. [View the title scene](docs/04-presentation/orren-prototype-title.jpg).*
 
 ### Controls
 
@@ -47,7 +51,9 @@ npm run build
 npm run dev -- --dir dist
 ```
 
-The static build is written to `dist/` and works under the GitHub Pages `/Alasia/` project path. Set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [publishing workflow](.github/workflows/pages.yml) checks, tests and builds changes on pull requests; pushes to `main` publish the successful build. It can also be run from the Actions tab. See [prototype architecture and validation](docs/05-engineering/playable-prototype.md).
+The static build is written to `dist/` and works under a GitHub Pages project path such as `/Alasia/`. Set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The [publishing workflow](.github/workflows/pages.yml) checks, tests and builds changes on pull requests. In a public repository, pushes to `main` publish the successful build. For a private repository on a Pages-capable plan, also set the repository Actions variable `ENABLE_PRIVATE_PAGES` to `true`. The workflow can also be run from the Actions tab. See [prototype architecture and validation](docs/05-engineering/playable-prototype.md).
+
+Optional real-browser acceptance scripts cover the complete field mission and touch input. They require Playwright and a Chromium installation; they are separate from the dependency-free build and unit tests. Setup and commands are in the [validation notes](docs/05-engineering/playable-prototype.md#browser-acceptance).
 
 ## The Fourth Bell
 

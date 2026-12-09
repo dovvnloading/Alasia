@@ -8,6 +8,8 @@
     "dev": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs studies/market-scene.test.cjs",
+    "test:browser": "node tests/browser-journey.mjs",
+    "test:touch": "node tests/mobile-acceptance.mjs",
     "check": "node scripts/check.mjs"
   },
   "dependencies": {
