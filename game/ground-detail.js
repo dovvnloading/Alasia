@@ -177,3 +177,152 @@ export function addGroundDetail(batch, {
   }
   return stats;
 }
+
+
+// Large-scale colour variation is anchored to the terrain, not to random tiles.
+// Sample the same field at shared vertices so the ground has no checkerboard seams.
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const smooth = (lo, hi, v) => { const t = clamp01((v - lo) / (hi - lo)); return t * t * (3 - 2 * t); };
+function mixColor(a, b, t) {
+  const channel = shift => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+export function terrainColor(x, z) {
+  const mottled = .5 + .25 * Math.sin(x * .31 + z * .21) + .25 * Math.cos(z * .53 - x * .19);
+  const clay = .5 + .5 * Math.sin(x * .19 - z * .13 + Math.sin(z * .43));
+  const lowQuay = smooth(4, 17, z);
+  const reedward = smooth(9, 18, x) * (1 - smooth(1, 9, z)) * smooth(-20, -8, z);
+  const upland = 1 - smooth(-24, -11, z);
+  let color = mixColor(0x626c6b, 0x7c7b70, mottled);
+  color = mixColor(color, 0x7a7a70, upland * (.28 + clay * .27));
+  color = mixColor(color, 0x616f71, lowQuay * (.38 + clay * .22));
+  color = mixColor(color, 0x657568, reedward * (.45 + clay * .28));
+  return mixColor(color, 0x777d74, (.5 + .5 * Math.sin(x * 1.25 + z * .79)) * .09);
+}
+
+// Intersect the convex authored shore with a coarse grid. Slope breaks are
+// explicit cell edges, so neither interpolation nor triangles flatten the rise.
+function clipAxis(poly, axis, edge, above) {
+  const out = [];
+  const keep = p => above ? p[axis] >= edge : p[axis] <= edge;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], ina = keep(a), inb = keep(b);
+    if (ina) out.push(a);
+    if (ina !== inb) {
+      const t = (edge - a[axis]) / (b[axis] - a[axis]);
+      const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      p[axis] = edge;
+      out.push(p);
+    }
+  }
+  return out;
+}
+export function addTerrainSkin(batch, { shore, heightAt, surfaceBreaks = [], step = 2 }) {
+  const minX = Math.floor(Math.min(...shore.map(p => p[0])) / step) * step;
+  const maxX = Math.max(...shore.map(p => p[0]));
+  const minZ = Math.floor(Math.min(...shore.map(p => p[1])) / step) * step;
+  const maxZ = Math.max(...shore.map(p => p[1]));
+  const rows = [minZ, maxZ, ...surfaceBreaks.filter(z => z > minZ && z < maxZ)];
+  for (let z = minZ + step; z < maxZ; z += step) rows.push(z);
+  const edges = [...new Set(rows)].sort((a,b) => a-b);
+  let triangles = 0;
+  for (let row = 0; row < edges.length - 1; row++) {
+    const strip = clipAxis(clipAxis(shore, 1, edges[row], true), 1, edges[row+1], false);
+    for (let x = minX; x < maxX; x += step) {
+      const poly = clipAxis(clipAxis(strip, 0, x, true), 0, x + step, false);
+      for (let i = 1; i < poly.length - 1; i++) {
+        const a = poly[0], b = poly[i], c = poly[i+1];
+        const cross = (b[1]-a[1])*(c[0]-a[0]) - (b[0]-a[0])*(c[1]-a[1]);
+        if (Math.abs(cross) < 1e-9) continue;
+        const points = (cross > 0 ? [a,b,c] : [a,c,b]).map(([px,pz]) => [px,heightAt(px,pz)-.025,pz]);
+        const [p,q,r] = points, u = q.map((v,j) => v-p[j]), v = r.map((n,j) => n-p[j]);
+        const n = [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        const len = Math.hypot(...n);
+        const indices = points.map(([px,py,pz]) =>
+          batch.vertex(px,py,pz,n[0]/len,n[1]/len,n[2]/len,terrainColor(px,pz)));
+        batch.indices.push(...indices);
+        triangles++;
+      }
+    }
+  }
+  return triangles;
+}
+
+// The wider foot-polished and runoff bands still retain every sett's individual
+// original colour; the contrast is subdued to leave combat indicators dominant.
+export function weatheredSettColor(color, x, z) {
+  const drain = 5.3 + Math.sin(z * .21) * .16;
+  const runoff = (1 - smooth(.25, 1.8, Math.abs(x-drain))) * smooth(6, 9, z) * (1-smooth(17.5,19,z));
+  const salt = smooth(13, 18, z);
+  const lane = 1 - smooth(.5, 2.8, Math.abs(x + Math.sin(z*.1)*1.5));
+  const walked = lane * smooth(-29,-25,z) * (1-smooth(13,17,z));
+  let result = mixColor(color, 0x687579, .15 + .20*runoff);
+  result = mixColor(result, 0x989e95, .12*salt + .11*walked);
+  return result;
+}
+
+// Working timbers: a few long grain splits and iron fasteners on each actual
+// plank top, rather than random fragments hovering above an assumed ground Y.
+export function addPlankWear(batch, { x, y, z, length, width, alongX, rand }) {
+  const point = (u,v) => alongX ? [x+u,z+v] : [x+v,z+u];
+  const face = () => y + .003;
+  const grain = [.55, .75, .92];
+  for (let i = 0; i < grain.length; i++) {
+    const half = length * grain[i] * .5;
+    const u = (rand()-.5)*length*.045, v = (i-1)*width*.21 + (rand()-.5)*width*.08;
+    const a = point(u-half,v), b = point(u+half*.07,v + (rand()-.5)*width*.11), c = point(u+half,v + (rand()-.5)*width*.07);
+    const color = i===1 ? 0x918777 : 0x625f56;
+    ribbon(batch,a,b,.012,face,color);
+    ribbon(batch,b,c,.010,face,color);
+  }
+  for (const end of [-1,1]) for (const side of [-1,1]) {
+    const [px,pz] = point(end*(length*.5-.14),side*width*.25);
+    stamp(batch,px,pz,.025,.020,0,() => y+.006,0x454e50,rand,5);
+  }
+  if (rand() < .30) {
+    const u = (rand()-.5)*length*.5, v = (rand()-.5)*width*.3;
+    const a = point(u,v), b = point(u+.15,v+width*.15), c = point(u+.32,v+width*.12);
+    ribbon(batch,a,b,.016,() => y+.005,0x555951);
+    ribbon(batch,b,c,.010,() => y+.005,0x626158);
+  }
+}
+
+// Tidal pools and long dark silt runnels in the shoulders. These deliberately
+// sit below scattered fragments and only occur on flat, exposed ground.
+export function addTidalTraces(batch, { shore, heightAt, inside, pathAt, pavingMargin,
+  colliders, exclusions = [], surfaceBreaks = [], rand, quality = 'high' }) {
+  const blocked = [...colliders,...exclusions];
+  const clear = (x,z,r) => {
+    if (surfaceBreaks.some(edge=>Math.abs(z-edge)<r)) return false;
+    if (distanceToShore(x,z,shore)<r+.18) return false;
+    if (blocked.some(c=>Math.abs(x-c.x)<c.w/2+r+.12 && Math.abs(z-c.z)<c.d/2+r+.12)) return false;
+    const valid = (px,pz) => inside(px,pz) && !(pathAt(px,pz)&&pavingMargin(px,pz)>-.75) &&
+      Math.abs(heightAt(px,pz)-heightAt(x,z))<.001;
+    if (!valid(x,z)) return false;
+    for (let i=0;i<12;i++) { const a=i*TAU/12; if(!valid(x+Math.cos(a)*r,z+Math.sin(a)*r)) return false; }
+    return true;
+  };
+  // Keep pools sparse and stretched with the prevailing drainage direction.
+  const regions = [
+    {x:-17.2,z:9.8,w:5,d:12,angle:.13},
+    {x:17.4,z:7.8,w:5,d:11,angle:1.52},
+    {x:19.1,z:-5.2,w:4,d:14,angle:1.48},
+    {x:-17.4,z:-22,w:6,d:12,angle:.28},
+    {x:12.8,z:-27,w:5,d:10,angle:1.38}
+  ];
+  const centres = [], stats = { pools:0, runnels:0 };
+  const attempts = quality === 'balanced' ? 14 : 23;
+  for (const site of regions) for(let i=0;i<attempts;i++){
+    const x=site.x+(rand()-.5)*site.w,z=site.z+(rand()-.5)*site.d;
+    const radius=.40+rand()*.48, angle=site.angle+(rand()-.5)*.45;
+    if(!clear(x,z,radius) || centres.some(c=>Math.hypot(x-c.x,z-c.z)<radius+c.r+.22)) continue;
+    centres.push({x,z,r:radius});
+    const isPool = rand()<.64;
+    stamp(batch,x,z,radius,radius*(isPool?.53:.25),angle,
+      (px,pz)=>heightAt(px,pz)+.015,isPool?0x5f6e70:0x626f69,rand,9);
+    stamp(batch,x,z,radius*.67,radius*(isPool?.28:.12),angle+.10,
+      (px,pz)=>heightAt(px,pz)+.019,isPool?0x647478:0x6b746b,rand,7);
+    stats[isPool?'pools':'runnels']++;
+  }
+  return stats;
+}
