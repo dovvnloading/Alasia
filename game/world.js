@@ -1,4 +1,7 @@
 import * as THREE from './vendor/three.module.js';
+import { addGroundDetail, addTerrainSkin, weatheredSettColor, terrainColor, addPlankWear, addTidalTraces, addDrainDeposits, addFieldRemnants, addWorkRemnants } from './ground-detail.js';
+import { addHandSetPaving, mortarColor, soilDeposit, addCoastalBeds, addHarborVignettes, addPavingJoint, naturalTuft, addQuayCap, addQuayFace, addApronDetails, addLivingMargins } from './ground-landscape.js';
+import { createMineralMaterial, addMineralUVs } from './ground-material.js';
 import { Batch, seeded, palette as P, rope, crate, barrel, sacks, lantern, stoneWall, quilt, fishBasket, ropeCoil } from './world-art.js';
 
 // Marlbank is an authored working shore. Coordinates stay in world metres; characters are ~2m tall.
@@ -6,7 +9,6 @@ const SHORE=[[-22,-32],[-14,-36],[-4,-37],[7,-35],[15,-31],[20,-23],[23,-11],[23
 const HOUSE_SITES=[[-10,5,6.3,5.1,3.7,0],[9.2,6.1,6.5,5.3,3.9,1],[-15,-14.4,6.5,5.8,4.0,2],[15,-14.6,5.7,5.3,3.5,3]];
 const GROUND = (x,z) => z>=0 ? 0 : z<=-6 ? .8 : -z*.8/6;
 function inside(x,z,poly=SHORE){let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;}
-function clipped(poly,edge,keepAbove){const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ina=keepAbove?a[1]>=edge:a[1]<=edge,inb=keepAbove?b[1]>=edge:b[1]<=edge;if(ina)out.push(a);if(ina!==inb){const t=(edge-a[1])/(b[1]-a[1]);out.push([a[0]+t*(b[0]-a[0]),edge]);}}return out;}
 function fillShape(batch,poly,yFn,color){const vertices=poly.map(p=>new THREE.Vector2(p[0],p[1])),tris=THREE.ShapeUtils.triangulateShape(vertices,[]);for(const tri of tris){const [a,b,c]=tri.map(i=>[poly[i][0],yFn(poly[i][0],poly[i][1]),poly[i][1]]);batch.triangle(a,c,b,color);}}
 function rock(batch,x,y,z,s,rand,color=P.stoneDark){
   // Split sedimentary shoulders have angular planes and thin ledges, rather than stacked cubes.
@@ -101,13 +103,13 @@ function makeBoat(batch,x,z,rand,scale=1,moored=true){const by=-.43;
   // The ferry's broken heron figurehead retains only the carved foot from the manuscript.
   batch.box(x,by+1.08,z-3.37,.30,.20,.43,0x9a8b70);for(let i=-1;i<=1;i++)batch.box(x+i*.14,by+1.0,z-3.65,.09,.11,.43,0x9a8b70);
 }
-function makeDocks(batch,colliders,rand){
-  for(let z=16.0;z<22;z+=.29)batch.box(-10,.02,z,3.40,.17,.265,rand()>.5?P.timberLight:P.timber);
+function makeDocks(batch,colliders,rand,floorDetail,deckRand){
+  for(let z=16.0;z<22;z+=.29){batch.box(-10,.02,z,3.40,.17,.265,rand()>.5?P.timberLight:P.timber);addPlankWear(floorDetail,{x:-10,y:.105,z,length:3.4,width:.265,alongX:true,rand:deckRand});}
   for(const x of [-11.4,-8.6]){batch.box(x,-.3,19.0,.22,.4,6.3,P.timberDark);for(let z=16.3;z<22;z+=2.5){batch.box(x,-.5,z,.31,2.9,.31,P.timberDark);batch.box(x,.98,z,.39,.10,.39,P.timberLight);for(let i=0;i<4;i++)batch.box(x,.66+i*.07,z,.36,.035,.36,0x9e977e);}}
   for(const x of [-11.40,-8.60]){batch.beam([x,-1.0,17],[x,-.15,19],.12,.14,P.timberDark);batch.beam([x,-1.0,20],[x,-.15,21.8],.12,.14,P.timberDark);}
   for(let j=0;j<3;j++)batch.box(-10+(j-1)*.25,.13,18.8,1.0,.09,.22,P.timberLight,.23);
   // Smaller work jetty to the east with a hoist and tied stores.
-  for(let x=8.5;x<15.0;x+=.29)batch.box(x,-.04,18.6,.265,.17,2.3,P.timber);
+  for(let x=8.5;x<15.0;x+=.29){batch.box(x,-.04,18.6,.265,.17,2.3,P.timber);addPlankWear(floorDetail,{x,y:.045,z:18.6,length:2.3,width:.265,alongX:false,rand:deckRand});}
   for(const x of [9,11.7,14.5])for(const z of [17.8,19.3])batch.box(x,-.8,z,.27,2.7,.27,P.timberDark);
   batch.box(13.7,1.65,18.1,.30,3.7,.30,P.timberDark);batch.beam([13.7,3.3,18.1],[11.8,3.3,19.8],.22,.24,P.timberDark);batch.beam([13.7,1.7,18.1],[12.3,3.3,19.4],.13,.13,P.timber);rope(batch,[12.0,3.3,19.7],[12.0,.45,19.7],0,0xa39d86,10);crate(batch,12.0,.0,19.7,.70);crate(batch,9.2,.05,18.6,.72,.08);
 }
@@ -148,10 +150,15 @@ function addSign(scene,x,y,z,text,angle=0){const canvas=document.createElement('
 
 export function createWorld(scene,{quality='high'}={}){
   const rand=seeded(473819),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:.015}),breezeMat=createBreezeMaterial(mat),ground=new Batch(),stone=new Batch(),detail=new Batch(),plants=new Batch(),north=new Batch(),colliders=[],occluders=[],animated=[];
+  // Independent seed: additional art must never change existing world placement.
+  const floorDetail=new Batch(),floorRand=seeded(91472),wetDetail=new Batch(),edgeRand=seeded(84713);
+  const settRand=seeded(77291),soilRand=seeded(18291),jointRand=seeded(11928),tuftRand=seeded(51333),quayRand=seeded(85319);
+  let handSetStones=0,jointClusters=0;
+  const mineralMat=createMineralMaterial(mat,quality),wetMat=mat.clone();wetMat.name='Still tidal puddles';wetMat.roughness=.29;
   const bounds={minX:-27,maxX:27,minZ:-39,maxZ:29};
   // Land mass is a continuous cut coastline, with strata and a gentle repaired rise.
   fillShape(ground,SHORE,()=>-2.65,0x4d5961);
-  for(let z=-38;z<20;z+=2){let strip=clipped(clipped(SHORE,z,true),z+2,false);if(strip.length>2)fillShape(ground,strip,(x,zz)=>GROUND(x,zz)-.025,P.earth);}
+  const terrainTriangles=addTerrainSkin(ground,{shore:SHORE,heightAt:GROUND,surfaceBreaks:[-6,0]});
   for(let i=0;i<SHORE.length;i++){const a=SHORE[i],b=SHORE[(i+1)%SHORE.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),nx=dz/length,nz=-dx/length;ground.quad([a[0],-.09+GROUND(...a),a[1]],[a[0],-2.65,a[1]],[b[0],-2.65,b[1]],[b[0],-.09+GROUND(...b),b[1]],0x626b70,.9);
     for(let p=.25;p<length;p+=.64){const t=p/length,x=a[0]+dx*t,z=a[1]+dz*t,h=GROUND(x,z);for(let row=0;row<3;row++){const inset=(row-1)*.13,ww=.53+rand()*.45;stone.box(x+nx*inset,h-.20-row*.45,z+nz*inset,ww,.30+rand()*.22,.53+rand()*.4,row===0?P.stone:row===1?0x626d73:0x485960,rand()*.3);}if(rand()>.68)rock(stone,x+nx*.75,-1.19,z+nz*.75,.62+rand()*.62,rand);
       if(z<12&&Math.floor(p*10)%3===0){const xx=x-nx*.38,zz=z-nz*.38;contactPatch(ground,xx,zz,.85+rand()*.6,.54,0x626b65,i+p);for(let k=0;k<3;k++){const px=xx+(rand()-.5)*.55,pz=zz+(rand()-.5)*.5;stone.slab(px,GROUND(px,pz)+.04,pz,.11+rand()*.21,.10+rand()*.18,rand()>.5?P.stoneDark:P.stoneLight,rand,rand(),.06);}}
@@ -161,22 +168,32 @@ export function createWorld(scene,{quality='high'}={}){
   for(let z=-31;z<18;z+=.48)for(let x=-17;x<16;x+=.64){
     const xx=x+(Math.floor((z+31)/.48)%2)*.30;if(!inside(xx,z)||!pathAt(xx,z)||HOUSE_SITES.some(([hx,hz,w,d])=>Math.abs(xx-hx)<w/2+.1&&Math.abs(z-hz)<d/2+.1))continue;
     const margin=pavingMargin(xx,z),v=rand(),y=GROUND(xx,z),worn=Math.sin(xx*.8-z*.51)*Math.sin(z*.44+xx*.19);
-    if(margin>-.65){const n=Math.sin(xx*.71+z*.28)+Math.sin(xx*.15-z*.50),bed=y+.023+Math.sin(xx*.5+z*.8)*.004,cc=n>.65?0x677176:n>-.4?0x6e777a:0x737b7c;ground.quad([xx-.32,bed,z-.24],[xx-.32,bed,z+.24],[xx+.32,bed,z+.24],[xx+.32,bed,z-.24],cc);}
+    if(margin>-.65){const bed=y+.023+Math.sin(xx*.5+z*.8)*.004,cc=mortarColor(xx,z);ground.quad([xx-.32,bed,z-.24],[xx-.32,bed,z+.24],[xx+.32,bed,z+.24],[xx+.32,bed,z-.24],cc);}
     if(margin<-.2||(margin<.38&&v<.50)||(margin<1.2&&worn>.58&&v<.8)){
       if(margin>-.8&&margin<1.2)for(let j=0;j<3;j++){const px=xx+Math.sin(xx*7+z*3+j*2.8)*.23,pz=z+Math.cos(z*5-xx*2+j*1.9)*.17,s=.021+(j%2)*.014,yy=y+.034;ground.triangle([px-s,yy,pz-s],[px-s*.7,yy,pz+s],[px+s,yy,pz+s*.5],j%2?0x9ca5a2:0x899392);}
       continue;
     }
-    const cc=v>.94?0xb0b2ac:v>.72?0x969e9e:v>.32?0x828b8d:0x727d81;ground.slab(xx,y+.048,z,.61+rand()*.025,.44+rand()*.025,cc,rand,(rand()-.5)*.030,.09);
+    const cc=v>.94?0xb0b2ac:v>.72?0x969e9e:v>.32?0x828b8d:0x727d81;
+    const w=.61+rand()*.025,d=.44+rand()*.025,angle=(rand()-.5)*.030;
+    const protectedSurface=v>.988||(z>=-6&&z<=0&&Math.abs(xx)<4.4)||(z<-21&&Math.abs(xx)<.9)||(z>8&&Math.abs(xx-5.3)<.6);
+    if(protectedSurface){
+      ground.slab(xx,y+.048,z,w,d,weatheredSettColor(cc,xx,z),rand,angle,.09);
+    }else{
+      // Preserve precisely the eight random corner draws consumed by the old slab.
+      for(let j=0;j<8;j++)rand();
+      handSetStones+=addHandSetPaving(ground,{x:xx,y:y+.048,z,w,d,color:weatheredSettColor(cc,xx,z),angle,rand:settRand});
+      if(margin<.9&&jointRand()<.47){addPavingJoint(floorDetail,{x:xx,y,z,rand:jointRand,quality});jointClusters++;}
+    }
     if(v>.988){ground.box(xx+.08,y+.055,z+.08,.17,.014,.065,P.chalk);ground.box(xx-.12,y+.058,z-.09,.014,.012,.22,P.stoneDark,.18);}
   }
   for(const x of [-4.85,4.85])for(let z=-25;z<2;z+=.57)if(Math.sin(z*.83+x)>.12)ground.slab(x+Math.sin(z*.1)*-.8,GROUND(x,z)+.085,z,.20,.52,P.stoneLight,rand,0,.12);
   // Recessed channels and repaired setts carry water toward the dock; all are underfoot.
-  for(let z=8.0;z<17.6;z+=.42){const x=5.3+Math.sin(z*.21)*.16;ground.box(x,.052,z,.30,.018,.40,0x4f5b60);for(const side of [-1,1])ground.slab(x+side*.25,.075,z,.17,.38,P.stoneDark,rand,.02,.07);if(z<11.1||z>15.5)for(let j=0;j<3;j++)detail.box(x,.077,z+(j-1)*.095,.29,.035,.038,P.iron);}
+  for(let z=8.0;z<17.6;z+=.42){const x=5.3+Math.sin(z*.21)*.16;ground.box(x,.052,z,.30,.018,.40,0x4f5b60);for(const side of [-1,1])ground.slab(x+side*.25,.075,z,.17,.38,P.stoneDark,rand,.02,.07);const grated=z<11.1||z>15.5;if(grated)for(let j=0;j<3;j++)detail.box(x,.077,z+(j-1)*.095,.29,.035,.038,P.iron);addDrainDeposits(floorDetail,{x,z,rand:edgeRand,grated});}
   // Gauge Steps: six broad repaired courses; side stair cheeks expose the failed survey cut.
   for(let i=0;i<6;i++){const z=-.5-i*.9,y=GROUND(0,z);ground.box(-.3,y-.035,z,7.8,.17,.86,i%2?P.stone:P.stoneLight);for(const x of [-4.45,4.05])stone.box(x,y+.24,z,.48,.55,.88,P.stone);}
   for(const x of [-4.45,4.05]){stone.box(x,.70,-4.1,.51,.07,2.9,P.chalk);stone.box(x,.49,-1.0,.51,.07,1.4,P.chalk);}
   // Quay wall, tie posts and flood marks.
-  for(let x=-14.5;x<14.5;x+=.74){if(x>-12&&x<-8)continue;stone.box(x,-.28,18.2,.70,.53,.58,P.stone);stone.box(x,.04,18.2,.73,.16,.72,P.stoneLight);if(Math.round(x*100)%3===0)stone.box(x,-.44,18.52,.42,.035,.02,P.chalk);}
+  for(let x=-14.5;x<14.5;x+=.74){if(x>-12&&x<-8)continue;stone.box(x,-.28,18.2,.70,.53,.58,P.stone);addQuayCap(stone,{x,z:18.2,y:.12,w:.73,d:.72,h:.16,rand:quayRand});addQuayFace(floorDetail,{x,z:18.2,y:0,rand:quayRand,quality});if(Math.round(x*100)%3===0)stone.box(x,-.44,18.52,.42,.035,.02,P.chalk);}
   for(const x of [-14.5,-6,1.5,6.8,15]){const z=17.3;colliders.push({x,z,w:.38,d:.38});detail.box(x,.52,z,.28,1.12,.29,P.timberDark);detail.box(x,1.13,z,.34,.10,.36,P.timberLight);for(let i=0;i<5;i++)detail.box(x,.48+i*.065,z,.33,.037,.34,0xa79f86);}
   rope(detail,[-6,1.0,17.3],[1.5,1.0,17.3],.40);rope(detail,[1.5,1.0,17.3],[6.8,1.0,17.3],.34);
   // A small hauling capstan ties the eastern cargo apron to its hoist and mooring posts.
@@ -187,7 +204,7 @@ export function createWorld(scene,{quality='high'}={}){
   detail.box(capX,1.12,capZ,1.76,.11,.13,P.timberLight,.32);detail.box(capX,1.12,capZ,.13,.11,1.76,P.timberLight,.32);detail.box(capX,1.19,capZ,.19,.12,.19,P.iron);
   for(const xx of [-.62,.62])for(const zz of [-.62,.62])detail.box(capX+xx,.14,capZ+zz,.08,.065,.08,P.iron);ropeCoil(detail,capX-.55,.12,capZ+.62,.22);
   colliders.push({x:capX,z:capZ,w:1.95,d:1.95});
-  makeDocks(detail,colliders,rand);
+  makeDocks(detail,colliders,rand,floorDetail,seeded(63191));
   const ferryBatch=new Batch();makeBoat(ferryBatch,0,0,rand,1,false);const ferryMesh=ferryBatch.mesh('Marlbank ferry — the long board',mat);ferryMesh.position.set(-10,0,25);scene.add(ferryMesh);
   makeBoat(detail,18,26,rand,.76);
   // Harbour houses stay beside broad combat lanes.
@@ -239,7 +256,7 @@ export function createWorld(scene,{quality='high'}={}){
   // A shallow timber patch crosses an old pavement settlement without blocking movement.
   for(const [x,z,w,d] of [[-1.2,7.3,2.0,1.45],[2.8,15.9,1.7,1.1]]){detail.box(x,.052,z,w+.12,.025,d+.12,0x58665e);for(let zz=-d/2+.10;zz<d/2;zz+=.20){detail.box(x,.079,z+zz,w,.055,.18,rand()>.5?P.timber:P.timberLight,.025);for(const side of [-1,1])detail.box(x+side*w*.42,.111,z+zz,.026,.012,.026,P.iron);}}
   // Damp clay, shell grit and moss collect outside intact paving and never obstruct a lane.
-  for(let i=0;i<1150;i++){const x=-23+rand()*46,z=-35+rand()*53;if(!inside(x,z)||(pathAt(x,z)&&pavingMargin(x,z)>.15)||colliders.some(c=>Math.abs(x-c.x)<c.w/2+.1&&Math.abs(z-c.z)<c.d/2+.1))continue;const v=rand(),w=.24+rand()*.96,d=.20+rand()*.86,yy=GROUND(x,z)-.013;ground.quad([x-w*.5,yy,z-d*.35],[x-w*.38,yy,z+d*.5],[x+w*.5,yy,z+d*.32],[x+w*.3,yy,z-d*.5],v>.65?0x797b72:v>.30?0x656d68:0x77766e,.97);if(i%3===0)for(let j=0;j<4;j++){const xx=x+(rand()-.5)*w,zz=z+(rand()-.5)*d,s=.025+rand()*.045;ground.quad([xx-s,yy+.035,zz-s],[xx-s,yy+.035,zz+s],[xx+s,yy+.035,zz+s],[xx+s,yy+.035,zz-s],j%2?0xb0b2aa:0x939b98);}}
+  for(let i=0;i<1150;i++){const x=-23+rand()*46,z=-35+rand()*53;if(!inside(x,z)||(pathAt(x,z)&&pavingMargin(x,z)>.15)||colliders.some(c=>Math.abs(x-c.x)<c.w/2+.1&&Math.abs(z-c.z)<c.d/2+.1))continue;const v=rand(),w=.24+rand()*.96,d=.20+rand()*.86,yy=GROUND(x,z)-.013;if(inside(x-w*.5,z-d*.5)&&inside(x+w*.5,z+d*.5)&&Math.abs(z)>d*.6&&Math.abs(z+6)>d*.6)soilDeposit(ground,{x,z,rx:w*.55,rz:d*.55,angle:soilRand()*6.283,baseY:-.013,heightAt:GROUND,baseColor:terrainColor,color:v>.65?0x837e65:v>.30?0x5a6c59:0x77745f,rand:soilRand});if(i%3===0)for(let j=0;j<4;j++){const xx=x+(rand()-.5)*w,zz=z+(rand()-.5)*d,s=.025+rand()*.045;ground.quad([xx-s,yy+.035,zz-s],[xx-s,yy+.035,zz+s],[xx+s,yy+.035,zz+s],[xx+s,yy+.035,zz-s],j%2?0xb0b2aa:0x939b98);}}
   for(const [x,z] of [[-13.4,3.7],[-6.5,3.7],[-13.4,7.8],[5.5,5.0],[12.6,3.1],[12.6,9.0],[-17.8,-10.7],[11.8,-14.0],[-16.0,-24.8],[10.3,-32.0]]){
     for(let j=0;j<34;j++){const a=rand()*6.283,r=Math.sqrt(rand())*.60,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,yy=GROUND(xx,zz)+.08+(1-r)*rand()*.45;plants.box(xx,yy,zz,.12+rand()*.14,.08+rand()*.14,.12+rand()*.14,rand()>.48?0x7b896c:0x65765f);if(j%7===0){plants.box(xx,yy+.18,zz,.025,.30,.025,0x7e896a);plants.box(xx,yy+.34,zz,.10,.06,.10,0xaaa88a);}}
   }
@@ -269,11 +286,48 @@ export function createWorld(scene,{quality='high'}={}){
   for(const [x,z] of [[-5.1,12.1],[4.9,1.5],[-5.6,-15.1],[7.2,-22.4],[-8.9,-25.6]]){const y=GROUND(x,z);detail.box(x,y+1.3,z,.13,2.6,.13,P.timberDark);detail.box(x+.23,y+2.51,z,.58,.1,.12,P.timberDark);lantern(detail,x+.40,y+1.7,z);colliders.push({x,z,w:.35,d:.35});}
   // Willows and shore growth occupy margins, so silhouettes frame rather than hide combat.
   for(const [x,z,s] of [[-17,13,.82],[17,13,.88],[-19,-8,.9],[19,-2,.82],[-20,-26,1.05],[20,-25,.9],[10,-34,.9],[-9,-34,.77]]){makeWillow(plants,x,z,s,rand);colliders.push({x,z,w:.70*s,d:.70*s});}
-  for(let i=0;i<630;i++){const x=-23+rand()*46,z=-35+rand()*52;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w*.65&&Math.abs(c.z-z)<c.d*.65))continue;const y=GROUND(x,z),s=.12+rand()*.13;for(let j=0;j<3;j++)plants.box(x+(rand()-.5)*.25,y+s*.7,z+(rand()-.5)*.25,.065,s*(.9+rand()),.06,rand()>.5?P.grass:0x8b9276);if(i%5===0){plants.box(x+.07,y+.28,z,.035,.4,.035,0x7a846d);plants.box(x+.07,y+.50,z,.12,.09,.12,0xb3b39a);}}
+  for(let i=0;i<630;i++){const x=-23+rand()*46,z=-35+rand()*52;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w*.65&&Math.abs(c.z-z)<c.d*.65))continue;const s=.12+rand()*.13;for(let j=0;j<12;j++)rand();naturalTuft(plants,{x,z,scale:s*1.36,rand:tuftRand,heightAt:GROUND,seedHeads:i%5===0,quality});}
   for(let i=0;i<85;i++){const a=rand()*Math.PI*2,r=17+rand()*7,x=Math.sin(a)*r,z=-9+Math.cos(a)*r;if(!inside(x,z)||pathAt(x,z)||colliders.some(c=>Math.abs(c.x-x)<c.w/2+1&&Math.abs(c.z-z)<c.d/2+1))continue;const s=.28+rand()*.65;rock(stone,x,GROUND(x,z)-.08,z,s,rand,rand()>.5?P.stoneDark:P.stone);if(s>.4)colliders.push({x,z,w:s*1.16,d:s*1.16});}
+  // Fill the exposed margins only after all existing colliders have been authored.
+  const groundOptions={
+    shore:SHORE,inside,heightAt:GROUND,pathAt,pavingMargin,colliders,quality,
+    surfaceBreaks:[-6,0],
+    exclusions:[
+      {x:5.3,z:12.8,w:1.3,d:10.4}, // drainage channel
+      {x:-.3,z:-2.75,w:9.0,d:6.0}, // gauge stairs and cheeks
+      {x:-1.2,z:7.3,w:2.3,d:1.75},{x:2.8,z:15.9,w:2.0,d:1.4}, // timber repair mats
+      {x:17.7,z:-3,w:2.9,d:10.5}, // Reedward boardwalk
+      {x:14.55,z:14.25,w:2.6,d:2.4}, // capstan and rope coil
+      {x:0,z:-25.3,w:2.2,d:8.4}, // South Cut stress seams
+      {x:-10,z:19.0,w:3.5,d:6.5},{x:11.8,z:18.6,w:7.0,d:2.5}, // dock planks
+      {x:-13.5,z:-3.25,w:5.1,d:4.0}, // netmaker shelter
+      {x:12.5,z:1.1,w:1.7,d:1.3},{x:-12.6,z:9,w:1.5,d:1.2},{x:12,z:-11.4,w:1.5,d:1.2} // sacks
+    ]
+  };
+  const fields=addFieldRemnants(floorDetail,{...groundOptions,rand:seeded(80241)});
+  groundOptions.exclusions.push(...fields.reserved);
+  const work=addWorkRemnants(floorDetail,{...groundOptions,rand:seeded(52319)});
+  groundOptions.exclusions.push(...work.reserved);
+  const vignettes=addHarborVignettes(floorDetail,{...groundOptions,rand:seeded(31991)});
+  groundOptions.exclusions.push(...vignettes.reserved);
+  const apron=addApronDetails(floorDetail,{...groundOptions,rand:seeded(91129)});
+  groundOptions.exclusions.push(...apron.reserved);
+  const beds=addCoastalBeds(floorDetail,{...groundOptions,rand:seeded(22479)});
+  // Plants are visual ground cover; do not exclude entire areas from the lower-level shell scatter.
+  const livingMargins=addLivingMargins(floorDetail,{...groundOptions,rand:seeded(31821),soilBatch:ground,baseColor:terrainColor,
+    exclusions:[...groundOptions.exclusions,...[[-9.8,-10.3],[-3.7,-13.7],[4.2,-12.1],[8.6,-18.8],[-5.9,-22.7],[0,-24.3]].map(([x,z])=>({x,z,w:1.6,d:1.6}))]});
+  const groundDetail=addGroundDetail(floorDetail,{...groundOptions,rand:floorRand,paintPatch:patch=>soilDeposit(ground,{...patch,baseY:.006,heightAt:GROUND,baseColor:terrainColor})});
+  Object.assign(groundDetail,fields.stats,work.stats,vignettes.stats,apron.stats,beds.stats,livingMargins,{handSetStones,jointClusters},addTidalTraces(floorDetail,{...groundOptions,rand:seeded(29219),wetBatch:wetDetail}));
+  groundDetail.terrainTriangles=terrainTriangles;
+  groundDetail.surfaceTriangles=ground.indices.length/3;
+  groundDetail.wetTriangles=wetDetail.indices.length/3;
+  groundDetail.triangles=floorDetail.indices.length/3+groundDetail.wetTriangles;
+  if(groundDetail.wetTriangles)scene.add(wetDetail.mesh('Still water in tidal hollows',wetMat,false));
+  scene.add(floorDetail.mesh('Ground detail — tidal silt, worn setts, jetty wear and reed shoots',mat,false));
   // Worn survey signs are physically set into their streets.
   addSign(scene,-10,3.0,7.65,'Low Quay');addSign(scene,9.2,3.35,8.78,'Marlbank stores');addSign(scene,0,5.37,-30.88,'South Cut');
-  scene.add(ground.mesh('Broken paving aprons, damp mortar and shell grit',mat,false),stone.mesh('Coastal masonry, survey steps and fractured mineral strata',mat),detail.mesh('Working harbour props, fishing bench, rope and timber',mat),plants.mesh('Wind-stirred willows, drying cloth and shore planting',breezeMat),north.mesh('South Cut tidal machine and load-bearing piers',mat));
+  const mineralGround=ground.mesh('Broken paving aprons, damp mortar and shell grit',mineralMat,false);addMineralUVs(mineralGround.geometry,2.9);
+  scene.add(mineralGround,stone.mesh('Coastal masonry, survey steps and fractured mineral strata',mat),detail.mesh('Working harbour props, fishing bench, rope and timber',mat),plants.mesh('Wind-stirred willows, drying cloth and shore planting',breezeMat),north.mesh('South Cut tidal machine and load-bearing piers',mat));
   const sea=createSea(scene,quality),foam=createSurf(scene);
   // Distant rock shoulders keep the horizon inhabited without adding collision obligations.
   const horizon=new Batch();for(const [cx,cz,scale] of [[-53,-51,1.0],[49,-57,.8],[-63,5,.65],[60,23,.65],[14,-74,1.3]]){for(let j=0;j<7;j++){const xx=cx+(rand()-.5)*18*scale,zz=cz+(rand()-.5)*8*scale;rock(horizon,xx,-1.25,zz,(4+rand()*5)*scale,rand,0x77858b);}}
@@ -288,7 +342,7 @@ export function createWorld(scene,{quality='high'}={}){
     isWalkable(x,z){return inside(x,z)||(x>-11.55&&x<-8.45&&z>16&&z<21.9)||(x>8.5&&x<15&&z>17.55&&z<19.65);},
     setMechanismState(id,active=true){states[id]=active;},
     update(dt,time){sea.material.uniforms.uTime.value=time;foam.material.uniforms.uTime.value=time;breezeMat.userData.breezeTime.value=time;needle.rotation.z=states.gauge?-.08:-.4+Math.sin(time*1.2)*.012;if(states.sluice)wheel.rotation.z+=dt*.22;if(states.ferry)departure=Math.min(1,departure+dt/24);const ease=departure*departure*(3-2*departure);ferryMesh.position.set(-10-Math.sin(ease*1.1)*6,Math.sin(time*.74)*.025,25+ease*20);ferryMesh.rotation.y=-ease*.45;ferryMesh.rotation.z=Math.sin(time*.59)*.007;},
-    materials:[mat,breezeMat,sea.material,foam.material],
-    artStats:{coast:'Authored Marlbank harbour — fractured tidal shore and working aprons',seed:473819,staticBatches:18}
+    materials:[mat,breezeMat,mineralMat,wetMat,sea.material,foam.material],
+    artStats:{coast:'Authored Marlbank harbour — fractured tidal shore and working aprons',seed:473819,staticBatches:19+(groundDetail.wetTriangles>0?1:0),groundDetail}
   };
 }

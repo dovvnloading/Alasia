@@ -19,7 +19,7 @@ const url = 'https://dovvnloading.github.io/Alasia/?debug=1';
 const viewport = { width: 960, height: 640 };
 const settings = { quality: 'balanced', audio: false, reducedMotion: true, largeUI: false };
 const requiredModules = [
-  'main.js', 'player-combat.js', 'world.js', 'world-art.js', 'characters.js', 'bridleshell.js',
+  'main.js', 'player-combat.js', 'world.js', 'world-art.js', 'ground-detail.js', 'ground-landscape.js', 'ground-material.js', 'characters.js', 'bridleshell.js',
   'systems.js', 'ui.js', 'effects.js', 'audio.js',
   'vendor/three.module.js', 'vendor/three.core.min.js',
 ];

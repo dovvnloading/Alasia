@@ -1,0 +1,48 @@
+name: Marlbank world art · visual review
+
+on:
+  pull_request:
+    paths:
+      - 'game/**'
+      - 'tests/world-art-review.mjs'
+      - 'tests/world-detail-integration.test.mjs'
+      - 'scripts/serve.mjs'
+      - 'package.json'
+      - '.github/workflows/world-art-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-art-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render coastal art on high and balanced
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - name: Check out the world
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned acceptance-only browser packages
+        timeout-minutes: 2
+        run: npm install --no-save --package-lock=false playwright@1.62.1 @sparticuz/chromium@158.0.1
+      - name: Render the authored districts and check WebGL
+        run: npm run test:art
+      - name: Upload world-art review evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: marlbank-world-art-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/world-art-*.png
+            test-results/world-art-report.json
+          if-no-files-found: warn
