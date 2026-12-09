@@ -1,6 +1,6 @@
 import { equipmentProfile } from './equipment.js';
-import { equippedStrike, startDodge, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier } from './player-combat.js';
-import { evaluateBrace } from './systems.js';
+import { equippedStrike, startDodge, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, dodgeTravelScale } from './player-combat.js';
+import { evaluateBrace, createEnemy, resolveEnemyHit } from './systems.js';
 
 const fmt = value => String(Number(value.toFixed(2)));
 const sequence = values => values.map(fmt).join(' / ');
@@ -12,12 +12,22 @@ function stats(gear,slot) {
   const release=equippedStrike(actor,true);
   const held={x:0,z:1,guardDamage:14};
   const normal=evaluateBrace(held,actor,1),perfect=evaluateBrace(held,actor,0);
+  const keeper=evaluateBrace({...held,kind:'warden'},actor,0);
+  const frontImpact=state=>{
+    const target=createEnemy('bridleshell',0,0,'comparison');target.facing=0;target.state=state;
+    const before=target.poise;
+    resolveEnemyHit(target,{...strikes[0],x:0,z:1,damage:20});
+    return fmt(before-target.poise);
+  };
   if(slot==='hammer')return [
     ['Strike time (s)',sequence(strikes.map(s=>s.duration))],
     ['Strike stamina',sequence(strikes.map(s=>s.stamina))],
     ['Strike impact',sequence(strikes.map(s=>s.impact))],
     ['Release radius (m)',fmt(release.range)],
     ['Release impact',fmt(release.impact)],
+    ['Release coverage',Math.round(release.arc*180/Math.PI)+'°'],
+    ['First strike · plated front impact',frontImpact('idle')],
+    ['First strike · open target impact',frontImpact('recover')],
     ['Load · exposed hit',fmt(strikeLoad(actor,{exposed:true}))],
     ['Load · armored hit',fmt(strikeLoad(actor,{armored:true}))],
   ];
@@ -27,6 +37,9 @@ function stats(gear,slot) {
     return [
       ['True-brace window (s)',fmt(gear.braceWindow??.18)],
       ['True-brace load',fmt(perfect.loadGain)],
+      ['True-brace stamina',fmt(perfect.staminaCost)],
+      ['True-brace interruption (s)',fmt(perfect.staggerTime)],
+      ['True-brace interruption · keeper (s)',fmt(keeper.staggerTime)],
       ['Ordinary brace stamina¹',fmt(normal.staminaCost)],
       ['Ordinary brace load',fmt(normal.loadGain)],
       ['Counter window (s)',fmt(counterDuration(actor))],
@@ -40,6 +53,7 @@ function stats(gear,slot) {
   return [
     ['Dodge stamina',fmt(100-dodge.stamina)],
     ['Dodge protection (s)',fmt(dodge.invulnerable)],
+    ['Dodge travel · stock = 100%',fmt(dodgeTravelScale(actor)*100)+'%'],
     ['Walk pace (m/s)',fmt(movementPace(moving))],
     ['Brace pace (m/s)',fmt(movementPace(actor))],
     ['Run pace (m/s)',fmt(movementPace(moving,true))],

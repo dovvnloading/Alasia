@@ -437,6 +437,11 @@ export function resolveEnemyHit(enemy, attack = {}) {
   result.damage = Math.min(enemy.hp, Math.max(1, Math.round(attack.damage * multiplier)));
   result.armored = multiplier < 1;
   result.exposed = exposed || (enemy.kind === 'bridleshell' && relative > 2.15);
+  // The witness pin redirects balance damage, never vitality or heavy releases.
+  if (!attack.heavy) {
+    if (result.armored && finite(attack.armoredImpactScale)) poiseMultiplier *= attack.armoredImpactScale;
+    else if (result.exposed && finite(attack.exposedImpactScale)) poiseMultiplier *= attack.exposedImpactScale;
+  }
   enemy.hp -= result.damage;
   enemy.poiseDelay = 1.8;
   if (enemy.hp <= 0) {
@@ -461,11 +466,11 @@ export function evaluateBrace(attack, player, braceAge = Infinity) {
   if (Math.abs(angleBetween(direction, player.facing ?? 0)) > 1.4) return failed;
   const gear = player.gear ?? {};
   const perfect = finite(braceAge) && braceAge >= 0 && braceAge <= (gear.braceWindow ?? 0.18);
-  const cost = perfect ? 4 : Math.max(4, Math.max(10, attack.guardDamage ?? 14) + (gear.guardCostDelta ?? 0));
+  const cost = perfect ? (gear.trueBraceCost ?? 4) : Math.max(4, Math.max(10, attack.guardDamage ?? 14) + (gear.guardCostDelta ?? 0));
   if (!finite(player.stamina) || player.stamina < cost) return { ...failed, guardBroken: true, staminaCost: Math.max(0, player.stamina || 0) };
   return {
     blocked: true, perfect, guardBroken: false, staminaCost: cost, loadGain: perfect ? (gear.trueLoad ?? 34) : (gear.guardLoad ?? 18),
-    staggerTime: perfect ? attack.kind === 'warden' ? 0.85 : 1.05 : 0,
+    staggerTime: perfect ? (attack.kind === 'warden' ? 0.85 : 1.05) + (gear.braceStaggerBonus ?? 0) : 0,
   };
 }
 

@@ -66,7 +66,7 @@ A Linewright can use pylons as route points, a Shorer can catch a stroke to redi
 
 ### Playable Marlbank equipment
 
-The implemented selection contains sixteen recoverable parts for the Shorer. Recovery is guaranteed and unique per source, not a random rarity roll: each defeated creature or freed harness leaves a visible salvage bundle with two useful pieces. The player collects it by approaching and interacting; a persistent location and shore-chart marker let the player return later. The work stores have four spare parts. Mission iron still recovers as before, so the new equipment loop never gates the work order. A shell yields organic inserts, not a finished weapon. Three independent slots keep the iconic hammer and silhouette intact.
+The implemented selection contains twenty recoverable parts for the Shorer. Recovery is guaranteed and unique per source, not a random rarity roll: each defeated creature or freed harness leaves a visible salvage bundle with two or three useful pieces. The player collects it by approaching and interacting; a persistent location and shore-chart marker let the player return later. The work stores have five spare parts. Mission iron still recovers as before, so the new equipment loop never gates the work order. A shell yields organic inserts, not a finished weapon. Three independent slots keep the iconic hammer and silhouette intact.
 
 | Recovered piece | Slot | Source | Benefit / cost |
 | --- | --- | --- | --- |
@@ -86,8 +86,14 @@ The implemented selection contains sixteen recoverable parts for the Shorer. Rec
 | Keeper’s transfer collar | Hammer | South Cut keeper | Release impact 84 / radius 3.4 |
 | Bench-lashed shoulder pad | Harness | Work stores | Braced recovery 8/s / unbraced recovery 22/s |
 | Low Quay tow strap | Footwear | Work stores | Sprint pace 6.2 / stamina drain 12/s |
+| Heron-foot return shoe | Hammer | Work stores | 5.4 m forward release / 120° coverage instead of full circle |
+| Third-course witness pin | Hammer | First Held harness | Armored light-hit balance damage ×1.8 / exposed light-hit balance damage ×0.75 |
+| Red-loop catch | Harness | Second Held harness | True-brace interruption +0.30 s / stamina cost 8 instead of 4 |
+| Hatch-runner’s heel irons | Footwear | Third Held harness | Dodge travel ×1.2 / protection 0.22 s instead of 0.27 |
 
 Stock values remain unchanged (dodge 22, sprint 9 per second, normal brace load 18, true-brace window 0.18 s and load 34, release radius 4.1 and impact 68). The folio lets players switch or restore a slot outside immediate danger and action commitment. Equipment is not a mission prerequisite and is not consumed by repairs. Existing saves recover ownership from defeated actor and collected store IDs; new saves also track pending bundles. Equipped selections are validated independently against actually collected sources. The field folio has slot-specific comparisons derived from actual combat rules, current loadout, and a seven-source recovery ledger. Stable encounter identities preserve provenance independently of spawn order. Bundles use a walkable nearby position with collision clearance; damaged pending coordinates fall back to the encounter’s home instead of being silently collected.
+
+The four new pieces have individual material illustrations in the field folio rather than a rarity glow: the ferry figurehead’s surviving foot supplies a casting pattern, a survey fastener becomes a witness pin, a bedding tie marks a repaired catch, and the loading hatch determines the shape of a heel iron. These are local objects, not artifacts of a fabricated ancient order. Their histories describe new ordinary workshop details consistent with the authored shore; they are not new narrative quest claims. All four can be used before the keeper.
 
 These values are initial prototype tuning, not final campaign balance; use playtesting to evaluate whether each tradeoff earns its place.
 

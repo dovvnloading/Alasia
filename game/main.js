@@ -3,7 +3,7 @@ import { createWorld } from './world.js';
 import { createCharacter, animateCharacter } from './characters.js';
 import { createBridleshell, animateBridleshell } from './bridleshell.js';
 import { createProgress, loadProgress, serializeProgress, objectives, interact, recordDefeat, resolveMovement, createEnemy, advanceEnemy, attackHits, damageForAttack, resolveEnemyHit, evaluateBrace, staggerEnemy, safeSalvagePosition, salvagePathClear } from './systems.js';
-import { DODGE_DURATION, equippedStrike, startStrike, startDodge, spendStamina, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, strikeDrive } from './player-combat.js';
+import { DODGE_DURATION, equippedStrike, startStrike, startDodge, spendStamina, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, strikeDrive, dodgePace } from './player-combat.js';
 import { equipmentDrops, equipmentProfile, equipItem, pendingEquipment, collectEquipmentDrop, canReachEquipment, canRefitEquipment } from './equipment.js';
 import { createSalvageArt } from './salvage-art.js';
 import { GameUI } from './ui.js';
@@ -118,7 +118,8 @@ function changeSetting(key,value){settings[key]=value;if(key==='quality'||key===
 
 function announceEquipment(source){
   const drops=equipmentDrops(source);if(!drops.length)return;
-  const summary=drops.length>2?`${drops.length} spare pieces · Field folio → Equipment`:drops.map(item=>item.name).join(' · ');
+  const featured=drops.find(item=>item.illustration);
+  const summary=featured?`${featured.name} · ${drops.length-1} other piece${drops.length===2?'':'s'}`:drops.map(item=>item.name).join(' · ');
   ui.toast(summary,'EQUIPMENT RECOVERED');audio.play('collect');
 }
 function doInteract(){
@@ -138,7 +139,7 @@ function doInteract(){
 }
 function closeDialogue(){if(mode!=='dialogue')return;ui.closeDialogue();mode='playing';ui.mode('playing');resetInput();$('world-canvas').focus();if(progress.completed&&!dialogueWasComplete){audio.play('bell');openPanel('complete');}}
 
-function aimAtEnemy(){let best=null,dist=4.5;for(const e of enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-player.x,e.z-player.z);if(d<dist){dist=d;best=e;}}if(best)player.facing=Math.atan2(best.x-player.x,best.z-player.z);else if(input.aim){groundPlane.constant=-world.heightAt(player.x,player.z);raycaster.setFromCamera(input.mouse,camera);if(raycaster.ray.intersectPlane(groundPlane,aimPoint))player.facing=Math.atan2(aimPoint.x-player.x,aimPoint.z-player.z);}}
+function aimAtEnemy(range=4.5){let best=null,dist=range;for(const e of enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-player.x,e.z-player.z);if(d<dist){dist=d;best=e;}}if(best)player.facing=Math.atan2(best.x-player.x,best.z-player.z);else if(input.aim){groundPlane.constant=-world.heightAt(player.x,player.z);raycaster.setFromCamera(input.mouse,camera);if(raycaster.ray.intersectPlane(groundPlane,aimPoint))player.facing=Math.atan2(aimPoint.x-player.x,aimPoint.z-player.z);}}
 function attack(){
   if(mode!=='playing')return;
   if(player.attackTime>0||player.dodgeTime>0){queuedAttack=simTime+.22;return;}
@@ -149,7 +150,9 @@ function release(){
   if(mode!=='playing')return;
   if(player.attackTime>0||player.dodgeTime>0){queuedRelease=simTime+.24;return;}
   if(player.load<40){ui.toast('Build 40 load with strikes or a braced impact.','RELEASE THE LOAD');return;}
-  if(startStrike(player,simTime,true)){aimAtEnemy();audio.play('windup');}
+  if(startStrike(player,simTime,true)){
+    const step=equippedStrike(player,true);aimAtEnemy(step.arc<Math.PI*2-.001?step.range+.8:4.5);audio.play('windup');
+  }
 }
 function dodge(buffer=true){
   if(mode!=='playing')return;
@@ -165,7 +168,7 @@ function heal(){if(mode!=='playing'||player.hp<=0)return;if(progress.flasks<=0){
 function hitEnemy(e,damage){
   if(e.hp<=0)return;
   const step=equippedStrike(player,player.heavy);
-  const result=resolveEnemyHit(e,{x:player.x,z:player.z,damage:Math.round(damage*counterMultiplier(player)),impact:step.impact,heavy:player.heavy});
+  const result=resolveEnemyHit(e,{x:player.x,z:player.z,damage:Math.round(damage*counterMultiplier(player)),impact:step.impact,heavy:player.heavy,armoredImpactScale:step.armoredImpactScale,exposedImpactScale:step.exposedImpactScale});
   e.hurt=result.armored?.12:.26;
   const length=Math.hypot(e.x-player.x,e.z-player.z)||1,direction={x:(e.x-player.x)/length,z:(e.z-player.z)/length};
   effects.impact(e.x,world.heightAt(e.x,e.z)+.8,e.z,direction,{heavy:player.heavy,armored:result.armored});
@@ -230,7 +233,7 @@ function updateSimulation(dt){
   const sprinting=moving&&input.keys.has('ShiftLeft')&&player.stamina>8&&!player.bracing&&player.attackTime<=0&&player.dodgeTime<=0&&player.guardBroken<=0;
   let dx=0,dz=0;player.speed=0;
   if(player.dodgeTime>0){
-    const t=1-player.dodgeTime/DODGE_DURATION,pace=11.8-6.3*t;
+    const t=1-player.dodgeTime/DODGE_DURATION,pace=dodgePace(player,t);
     player.dodgeTime=Math.max(0,player.dodgeTime-dt);dx=player.dodgeX*pace*dt;dz=player.dodgeZ*pace*dt;
     player.velocityX=player.velocityZ=0;player.facing=Math.atan2(player.dodgeX,player.dodgeZ);
   }else{
@@ -259,8 +262,10 @@ function updateSimulation(dt){
     if(attackProgress>.36&&!player.attackHit){
       player.attackHit=true;const y=world.heightAt(player.x,player.z),step=equippedStrike(player,player.heavy);
       if(player.heavy){
-        effects.ring(player.x,y+.05,player.z,{radius:step.range,duration:.45,width:.055});
-        effects.burst(player.x,y+.1,player.z,'#aba49a',38,1.1);audio.play('release');
+        const directed=step.arc<Math.PI*2-.001;
+        if(directed)effects.directedRelease(player.x,y,player.z,player.facing,step);
+        else effects.ring(player.x,y+.05,player.z,{radius:step.range,duration:.45,width:.055});
+        effects.burst(player.x,y+.1,player.z,'#aba49a',38,1.1,directed?{x:Math.sin(player.facing),z:Math.cos(player.facing)}:null);audio.play('release');
       }else effects.sweep(player.x,y,player.z,player.facing,player.combo);
       const atk={x:player.x,z:player.z,angle:player.facing,range:step.range,arc:step.arc};
       for(const e of enemies)if(e.hp>0&&attackHits(atk,e,e.radius))hitEnemy(e,damageForAttack(player.heavy?'release':'light',player.combo));

@@ -27,9 +27,9 @@ function equipmentPanel(progress, canRefit, tab) {
         const id=item.id==='stock'?null:item.id,selected=active===id;
         const comparison=equipmentComparison(progress,slot.id,id);
         const comparisonHtml=comparison.rows.length?`<table class="gear-comparison"><thead><tr><th scope="col">Change</th><th scope="col">${comparison.baseline}</th><th scope="col">This piece</th></tr></thead><tbody>${comparison.rows.map(row=>`<tr><th scope="row">${row.label}</th><td>${row.from}</td><td>${row.to}</td></tr>`).join('')}</tbody></table>${comparison.rows.some(row=>row.label.includes('¹'))?'<p class="gear-footnote">¹ Against an ordinary Held strike; heavier attacks cost more.</p>':''}`:'';
-        return `<article class="gear-card${selected?' fitted':''}"><div class="gear-heading"><strong>${item.name}</strong>${selected?'<span class="gear-status">FITTED</span>':''}</div>
+        return `<article data-item-id="${item.id}" class="gear-card${selected?' fitted':''}${item.illustration?' illustrated-piece':''}"><div class="gear-heading"><strong>${item.name}</strong>${selected?'<span class="gear-status">FITTED</span>':''}</div>
           ${item.provenance?`<div class="gear-origin">${item.provenance}</div>`:''}
-          <p>${item.description}</p>
+          ${item.illustration?`<div class="item-study"><figure><img src="./game/item-art/${item.illustration}" alt="${item.name} — ${item.material}, ${item.mark}" width="320" height="208"><figcaption>${item.mark}</figcaption></figure><div class="item-material"><span>Material &amp; workmanship</span><strong>${item.material}</strong><p>${item.description}</p></div></div><div class="item-history"><span>From the field folio</span><p>${item.history}</p></div>`:`<p>${item.description}</p>`}
           ${item.benefit?`<div class="gear-benefit">${item.benefit}</div><div class="gear-tradeoff">${item.tradeoff}</div>`:''}
           ${comparisonHtml}
           <button class="wide-button${selected?' gear-selected':''}" data-action="equip:${slot.id}:${item.id}" aria-pressed="${selected}" aria-label="${selected?'Fitted':'Fit'} ${item.name}" ${canRefit?'':'disabled'}>${selected?'Fitted':'Fit this piece'}<span aria-hidden="true">${selected?'✓':'→'}</span></button></article>`;
@@ -73,6 +73,9 @@ export class GameUI {
   update(progress,player,nearest) {
     $('health-value').textContent=`${Math.ceil(player.hp)} / 100`;$('health-bar').style.width=`${Math.max(0,player.hp)}%`;$('stamina-bar').style.width=`${player.stamina}%`;$('load-bar').style.width=`${player.load}%`;$('load-value').textContent=Math.floor(player.load);
     $('combat-state').textContent=player.guardBroken>0?'BROKEN':player.counter>0?'COUNTER':player.bracing?'BRACED':player.stamina<(player.gear?.dodgeCost??22)?'WINDED':'READY';$('combat-state').classList.toggle('counter',player.counter>0);$('stamina-bar').classList.toggle('low',player.stamina<(player.gear?.dodgeCost??22));$('release-fill').style.height=`${Math.min(100,player.load/40*100)}%`;$('release-button').classList.toggle('ready',player.load>=40);$('brace-button').classList.toggle('active',player.bracing);$('flask-count').textContent=`${progress.flasks} / 3`;$('fittings-count').textContent=progress.fittings;
+    const directed=(player.gear?.releaseArc??Math.PI*2)<Math.PI*2-.001;
+    const releaseButton=$('release-button'),releaseTitle=directed?'Forward release · 40 load (R)':'Release 40 load (R)';
+    if(releaseButton.title!==releaseTitle){releaseButton.title=releaseTitle;releaseButton.querySelector('span').textContent=directed?'Fan release':'Release';}
     const q=objectives(progress),key=q.title+q.detail;
     if(key!==this.lastQuest){$('quest-title').textContent=q.title;$('quest-detail').textContent=q.detail;$('quest-count').textContent=`0${q.step} / 05`;$('quest-kicker').textContent=q.complete?'WORK COMPLETE':'HOLD THE QUAY';this.lastQuest=key;}
     $('interaction-prompt').hidden=!nearest;if(nearest)$('interaction-label').textContent=nearest.label;

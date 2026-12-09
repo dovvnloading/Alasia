@@ -9,6 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import { attackHits, createProgress, recordDefeat, interact, serializeProgress } from '../game/systems.js';
+import { collectEquipmentDrop } from '../game/equipment.js';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -208,6 +209,25 @@ async function checkEquipmentBrowser(page) {
   assert.equal((await snapshot(page)).progress.equipment.hammer,'rear-joint-shim');
   await page.locator('.gear-card.fitted .gear-comparison').filter({hasText:'19'}).waitFor();
   await capture(page,'equipment-smoke-kit');
+  const study=page.locator('[data-item-id="heron-foot"]');
+  await study.scrollIntoViewIfNeeded();
+  await study.locator('img').waitFor();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="heron-foot"] img');return img?.complete&&img.naturalWidth>0;});
+  await study.locator('.gear-comparison').filter({hasText:'120°'}).waitFor();
+  await study.locator('button[data-action="equip:hammer:heron-foot"]').click();
+  assert.equal((await snapshot(page)).progress.equipment.hammer,'heron-foot');
+  await capture(page,'equipment-smoke-heron-foot');
+  const pin=page.locator('[data-item-id="third-course"]');await pin.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="third-course"] img');return img?.complete&&img.naturalWidth>0;});
+  await capture(page,'equipment-smoke-witness-pin');
+  await page.locator('[data-action="gear-tab:harness"]').click();
+  const catchCard=page.locator('[data-item-id="red-loop"]');await catchCard.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="red-loop"] img');return img?.complete&&img.naturalWidth>0;});
+  await capture(page,'equipment-smoke-red-loop');
+  await page.locator('[data-action="gear-tab:footwear"]').click();
+  const heels=page.locator('[data-item-id="hatch-heels"]');await heels.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('[data-item-id="hatch-heels"] img');return img?.complete&&img.naturalWidth>0;});
+  await capture(page,'equipment-smoke-hatch-heels');
   await page.locator('[data-action="gear-tab:ledger"]').click();
   await page.locator('.gear-ledger').filter({hasText:'first bridleshell'}).filter({hasText:'RECOVERED'}).waitFor();
   await page.locator('.gear-ledger').filter({hasText:'second bridleshell'}).filter({hasText:'ON THE SHORE'}).waitFor();
@@ -219,10 +239,10 @@ async function checkEquipmentBrowser(page) {
   await page.locator('#loading').waitFor({state:'hidden',timeout:120_000});
   await page.locator('#continue-button').click();
   const restored=await snapshot(page);
-  assert.equal(restored.progress.equipment.hammer,'rear-joint-shim');
+  assert.equal(restored.progress.equipment.hammer,'heron-foot');
   assert.deepEqual(restored.salvage.map(drop=>drop.source),['marlbank-1']);
   assert.equal(restored.progress.fittings,1);
-  results.checks.push('Browser fixture: pending loot unavailable until pickup; normal E pickup, compare and equip, ledger, map and reload all verified.');
+  results.checks.push('Browser fixture: pending loot unavailable until pickup; normal E pickup, compare and equip, ledger, map and reload all verified. All four new material-study illustrations loaded; Heron-foot coverage and fitted save verified.');
 }
 
 try {
@@ -232,6 +252,10 @@ try {
     const fixture=createProgress();interact('siv',fixture);interact('supply',fixture);
     recordDefeat(fixture,'marlbank-0',{dropPosition:{x:0,z:15}});
     recordDefeat(fixture,'marlbank-1',{dropPosition:{x:-3.7,z:-13.7}});
+    // Already recovered pieces from a later journey; use production defeat/pickup rules.
+    for(const id of ['marlbank-2','marlbank-3','marlbank-4']){
+      recordDefeat(fixture,id);assert.equal(collectEquipmentDrop(fixture,id,fixture.equipmentGround[id]),true);
+    }
     await context.addInitScript(({key,save})=>{
       try{if(!localStorage.getItem(key))localStorage.setItem(key,save);}catch{}
     },{key:SAVE_KEY,save:serializeProgress(fixture)});

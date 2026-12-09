@@ -10,12 +10,13 @@ export const DODGE_DURATION = .38;
 /** Use the same equipped strike for cost, hit geometry and impact resolution. */
 export function equippedStrike(player, heavy = false, combo = player.combo) {
   const gear = player.gear ?? {};
-  if (heavy) return { ...RELEASE, range: gear.releaseRange ?? RELEASE.range, impact: gear.releaseImpact ?? RELEASE.impact };
+  if (heavy) return { ...RELEASE, range: gear.releaseRange ?? RELEASE.range, impact: gear.releaseImpact ?? RELEASE.impact, arc: gear.releaseArc ?? RELEASE.arc };
   const base = STRIKES[combo];
   return { ...base,
     duration: base.duration * (gear.lightDurationScale ?? 1),
     stamina: base.stamina + (gear.lightCostDelta ?? 0) + (combo === 2 ? gear.finisherCostDelta ?? 0 : 0),
     impact: base.impact + (gear.lightImpactDelta ?? 0) + (combo === 2 ? gear.finisherImpactDelta ?? 0 : 0),
+    ...(gear.armoredImpactScale === undefined ? {} : { armoredImpactScale: gear.armoredImpactScale, exposedImpactScale: gear.exposedImpactScale }),
   };
 }
 
@@ -92,4 +93,10 @@ export function strikeDrive(player, dt) {
   const to = from+dt/player.attackDuration;
   const fraction = Math.max(0,Math.min(.4,to)-Math.max(.16,from));
   return base.drive*base.duration*fraction/.24;
+}
+
+/** A fitted heel changes travel, not the commitment window or protection clock. */
+export function dodgeTravelScale(player) { return player.gear?.dodgeTravelScale ?? 1; }
+export function dodgePace(player, progress) {
+  return (11.8-6.3*Math.max(0,Math.min(1,progress)))*dodgeTravelScale(player);
 }

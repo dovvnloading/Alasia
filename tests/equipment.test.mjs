@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { EQUIPMENT, EQUIPMENT_SLOTS, equipmentDrops, recoveredEquipment, equipItem, equipmentProfile, pendingEquipment, collectEquipmentDrop, canReachEquipment, canRefitEquipment } from '../game/equipment.js';
-import { createProgress, recordDefeat, interact, loadProgress, serializeProgress, evaluateBrace, objectives, safeSalvagePosition, salvagePathClear, canStandAt } from '../game/systems.js';
-import { STRIKES, RELEASE, equippedStrike, startStrike, startDodge, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, strikeDrive } from '../game/player-combat.js';
+import { createProgress, recordDefeat, interact, loadProgress, serializeProgress, evaluateBrace, objectives, safeSalvagePosition, salvagePathClear, canStandAt, attackHits, createEnemy, resolveEnemyHit, staggerEnemy } from '../game/systems.js';
+import { STRIKES, RELEASE, equippedStrike, startStrike, startDodge, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier, strikeDrive, dodgePace, dodgeTravelScale } from '../game/player-combat.js';
 
 import { MARLBANK_ENCOUNTERS, encounterFor } from '../game/encounters.js';
 import { equipmentComparison } from '../game/equipment-comparison.js';
@@ -21,21 +22,22 @@ function player(gear = {}, more = {}) {
 
 test('every encounter and the stores supply unique authored equipment, separate from mission collars', () => {
   const p = createProgress();
-  assert.equal(EQUIPMENT.length, 16);
-  assert.equal(new Set(EQUIPMENT.map(item => item.id)).size, 16);
+  assert.equal(EQUIPMENT.length, 20);
+  assert.equal(new Set(EQUIPMENT.map(item => item.id)).size, 20);
   assert.equal(recoveredEquipment(p).length, 0);
+  const counts=[2,2,3,3,3,2];let total=0;
   for (let i = 0; i < 6; i++) {
     const id = `marlbank-${i}`;
-    assert.equal(equipmentDrops(id).length, 2);
+    assert.equal(equipmentDrops(id).length, counts[i]);total+=counts[i];
     defeatAndRecover(p, id, { fitting: i >= 2 && i <= 4, boss: i === 5 });
     assert.equal(recordDefeat(p, id), false);
-    assert.equal(recoveredEquipment(p).length, 2*(i + 1));
+    assert.equal(recoveredEquipment(p).length, total);
   }
   assert.equal(p.fittings, 3);
-  assert.equal(equipmentDrops('supply-cache').length, 4);
+  assert.equal(equipmentDrops('supply-cache').length, 5);
   assert.equal(interact('supply', p).changed, true);
   assert.equal(interact('supply', p).changed, false);
-  assert.equal(recoveredEquipment(p).length, 16);
+  assert.equal(recoveredEquipment(p).length, 20);
   assert.equal(p.fittings, 3);
   assert.equal(objectives(p).target, 'siv');
   assert.deepEqual(p.equipment, { hammer: null, harness: null, footwear: null });
@@ -67,7 +69,7 @@ test('old and edited saves retain progress without creating unearned gear', () =
   old.enemiesDefeated = ['orren-0', 'marlbank-0', 'marlbank-5'];
   old.collected = ['supply-cache'];
   const p = loadProgress(old);
-  assert.equal(recoveredEquipment(p).length, 8);
+  assert.equal(recoveredEquipment(p).length, 9);
   assert.deepEqual(p.equipment, { hammer: null, harness: null, footwear: null });
   const edited = loadProgress({ ...old, equipment: { hammer: 'keeper-yoke', harness: 'long-strop', footwear: 'shell-heel', extra: 'short-socket' } });
   assert.deepEqual(edited.equipment, { hammer: null, harness: null, footwear: 'shell-heel' });
@@ -174,10 +176,10 @@ test('enemy bundles persist at the defeat point and cannot be equipped before ne
   assert.equal(collectEquipmentDrop(loaded,'marlbank-2',{x:NaN,z:-11}),false);
   assert.equal(collectEquipmentDrop(loaded,'marlbank-2',{x:3.5,z:-9}),true);
   assert.equal(collectEquipmentDrop(loaded,'marlbank-2',{x:3.5,z:-11}),false);
-  assert.equal(recoveredEquipment(loaded).length,2);
+  assert.equal(recoveredEquipment(loaded).length,3);
   assert.equal(equipItem(loaded,'harness','long-strop'),true);
   assert.equal(pendingEquipment(loadProgress(serializeProgress(loaded))).length,0);
-  assert.equal(recoveredEquipment(loadProgress(serializeProgress(loaded))).length,2);
+  assert.equal(recoveredEquipment(loadProgress(serializeProgress(loaded))).length,3);
 });
 
 test('save migration repairs invalid known bundles, filters unearned bundles and blocks pending equipment', () => {
@@ -313,5 +315,74 @@ test('every item exposes real stock and fitted comparisons, and every legal kit 
     assert.ok(Object.values(gear).every(Number.isFinite));
     count++;
   }
-  assert.equal(count,252);
+  assert.equal(count,441);
+});
+
+test('Heron-foot shoe truly changes release reach and coverage, not cost or damage',()=>{
+  const p=createProgress();interact('supply',p);assert.equal(equipItem(p,'hammer','heron-foot'),true);
+  const a=player(equipmentProfile(p)),step=equippedStrike(a,true);
+  assert.equal(step.load,40);assert.equal(step.impact,RELEASE.impact);
+  assert.equal(step.range,5.4);assert.equal(step.arc,Math.PI*2/3);
+  const atk={x:0,z:0,angle:0,...step};
+  assert.equal(attackHits(atk,{x:0,z:5.2},0),true);
+  assert.equal(attackHits(atk,{x:0,z:-2},0),false);
+  assert.equal(attackHits(atk,{x:3,z:0},0),false);
+  assert.equal(attackHits(atk,{x:1.5,z:2},0),true);
+  assert.equal(attackHits({...RELEASE,x:0,z:0,angle:0},{x:0,z:-2},0),true);
+  assert.equal(startStrike(a,0,true),true);assert.equal(a.load,0);
+  assert.equal(equipmentComparison(p,'hammer','heron-foot').rows.find(r=>r.label==='Release coverage').to,'120°');
+});
+
+test('witness pin routes balance damage without affecting vitality or heavy releases',()=>{
+  const p=createProgress();defeatAndRecover(p,'marlbank-2');equipItem(p,'hammer','third-course');
+  const a=player(equipmentProfile(p));
+  const measure=(state,gear,heavy=false)=>{
+    const target=createEnemy('bridleshell',0,0,'study');target.facing=0;target.state=state;
+    const before=target.poise,step=equippedStrike(player(gear),heavy);
+    const result=resolveEnemyHit(target,{...step,x:0,z:1,damage:20,heavy});
+    return {damage:result.damage,impact:before-target.poise};
+  };
+  const front=measure('idle',{}),pinFront=measure('idle',a.gear),open=measure('recover',{}),pinOpen=measure('recover',a.gear);
+  assert.equal(pinFront.damage,front.damage);assert.equal(pinOpen.damage,open.damage);
+  assert.ok(Math.abs(pinFront.impact/front.impact-1.8)<1e-9);
+  assert.ok(Math.abs(pinOpen.impact/open.impact-.75)<1e-9);
+  assert.deepEqual(measure('idle',a.gear,true),measure('idle',{},true));
+  assert.equal(equipmentComparison(p,'hammer','third-course').rows.find(r=>r.label==='First strike · plated front impact').to,'8.64');
+});
+
+test('red-loop catch demands the higher stamina cost and buys real interruption time',()=>{
+  const p=createProgress();defeatAndRecover(p,'marlbank-3');equipItem(p,'harness','red-loop');
+  const a=player(equipmentProfile(p),{stamina:8}),strike={x:0,z:1,guardDamage:14};
+  assert.equal(evaluateBrace(strike,{...a,stamina:7},.1).guardBroken,true);
+  const verdict=evaluateBrace(strike,a,.1);
+  assert.equal(verdict.perfect,true);assert.equal(verdict.staminaCost,8);assert.equal(verdict.loadGain,34);
+  assert.ok(Math.abs(verdict.staggerTime-1.35)<1e-9);
+  assert.equal(evaluateBrace({...strike,kind:'warden'},a,.1).staggerTime,1.15);
+  const target=createEnemy('drowned',0,1,'study');
+  staggerEnemy(target,verdict.staggerTime);assert.ok(Math.abs(target.timer-1.35)<1e-9);
+  assert.deepEqual(evaluateBrace(strike,{...a,stamina:100},.5),evaluateBrace(strike,player({}),.5));
+});
+
+test('hatch heel irons change travel but preserve dodge duration, spend and cancel rules',()=>{
+  const p=createProgress();defeatAndRecover(p,'marlbank-4');equipItem(p,'footwear','hatch-heels');
+  const a=player(equipmentProfile(p)),stock=player({});
+  for(const phase of [0,.25,.5,1])assert.ok(Math.abs(dodgePace(a,phase)/dodgePace(stock,phase)-1.2)<1e-9);
+  assert.equal(dodgeTravelScale(a),1.2);
+  assert.equal(startDodge(a,{x:1,z:0}),true);assert.equal(startDodge(stock,{x:1,z:0}),true);
+  assert.equal(a.dodgeTime,stock.dodgeTime);assert.equal(a.stamina,stock.stamina);assert.equal(a.invulnerable,.22);
+  assert.equal(startDodge(a,{x:0,z:1}),false);
+});
+
+test('the four authored studies have their own provenance, material mark and bundled illustration',()=>{
+  const studied=EQUIPMENT.filter(item=>item.illustration);
+  assert.deepEqual(studied.map(item=>item.id),['heron-foot','third-course','red-loop','hatch-heels']);
+  assert.equal(new Set(studied.map(item=>item.illustration)).size,4);
+  for(const item of studied){
+    assert.ok(item.history.length>100&&item.material&&item.mark);
+    assert.notEqual(item.source,'marlbank-5','new pieces should be useful before the keeper');
+    const svg=readFileSync(new URL('../game/item-art/'+item.illustration,import.meta.url),'utf8');
+    assert.match(svg,/<svg [^>]*viewBox="0 0 320 208"/);
+    assert.match(svg,/<title id="title">[^<]+<\/title>/);
+    assert.doesNotMatch(svg,/<script|<image|https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+  }
 });
