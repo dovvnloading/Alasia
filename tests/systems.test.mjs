@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { MARLBANK_ENCOUNTERS } from '../game/encounters.js';
 import {
   createProgress, objectives, interact, recordDefeat,
   serializeProgress, loadProgress, resolveMovement,
@@ -342,20 +343,19 @@ test('enemy chase is consistent at 30 and 60 Hz and dead actors never strike', (
 });
 
 test('authored Marlbank approaches introduce one shell, a mixed pair, then the keeper', () => {
-  // Read the actual authored lists without constructing the renderer or duplicating
-  // spawn coordinates. These arrays are presently literals in createWorld's result.
+  // The spawn registry is the same data the world and loot rules use. Read the
+  // remaining authored interactable list without constructing the renderer.
   const source = readFileSync(new URL('../game/world.js', import.meta.url), 'utf8');
   const mapList = name => {
     const literal = source.match(new RegExp(`${name}\\s*:\\s*(\\[[^\\]]*\\])`))?.[1];
     assert.ok(literal, `world.js must expose the authored ${name} list`);
     return Array.from(runInNewContext(literal, Object.create(null), { timeout: 100 }));
   };
-  const spawns = mapList('enemySpawns');
+  const spawns = MARLBANK_ENCOUNTERS;
   const gauge = mapList('interactables').find(point => point.id === 'gauge');
   assert.ok(gauge);
-  const activatedAt = point => spawns.flatMap((spawn, i) => {
-    // main.js presents the first two authored fauna positions as Bridleshells.
-    const enemy = createEnemy(i < 2 ? 'bridleshell' : spawn.kind, spawn.x, spawn.z, `marlbank-${i}`);
+  const activatedAt = point => spawns.flatMap(spawn => {
+    const enemy = createEnemy(spawn.kind, spawn.x, spawn.z, spawn.id);
     return advanceEnemy(enemy, { ...point, hp: 100 }, 1 / 60).some(event => event.type === 'aggro') ? [enemy.id] : [];
   });
   assert.deepEqual(activatedAt(gauge), ['marlbank-0']);
