@@ -73,6 +73,70 @@ export const EQUIPMENT = Object.freeze([
     tradeoff: 'Dodge costs 25 stamina instead of 22.',
     modifiers: { sprintCost: 6, dodgeCost: 25 },
   },
+  {
+    id: 'rear-joint-shim', slot: 'hammer', name: 'Rear-joint shim', source: 'marlbank-0',
+    provenance: 'Gauge Steps · first bridleshell',
+    description: 'A resilient strip cut from the shell’s joint, fitted against the hammer’s return stop. It gives when a blow meets a hard face.',
+    benefit: 'Hits on exposed targets store 19 load instead of 14.',
+    tradeoff: 'Deflected hits store only 2 load instead of 5.',
+    modifiers: { exposedLoad: 19, armoredLoad: 2 },
+  },
+  {
+    id: 'ribbed-toe', slot: 'footwear', name: 'Ribbed toe plate', source: 'marlbank-1',
+    provenance: 'Gauge Steps · second bridleshell',
+    description: 'The ridges of a foreplate bite into wet stone when the wearer leans forward to catch a weight.',
+    benefit: 'Move while bracing at 2.1 units/s instead of 1.65.',
+    tradeoff: 'Normal walking pace falls to 4.05 units/s from 4.35.',
+    modifiers: { bracePace: 2.1, walkPace: 4.05 },
+  },
+  {
+    id: 'offset-pin', slot: 'hammer', name: 'Offset keeper pin', source: 'marlbank-2',
+    provenance: 'Gauge Steps · recovered load harness',
+    description: 'An offset pivot brings the hammer back sooner, though the shorter stroke carries less weight.',
+    benefit: 'Light strikes complete 10% sooner.',
+    tradeoff: 'Light strikes lose 5 impact (balance damage).',
+    modifiers: { lightDurationScale: .9, lightImpactDelta: -5 },
+  },
+  {
+    id: 'shoulder-catch', slot: 'harness', name: 'Reedward shoulder catch', source: 'marlbank-3',
+    provenance: 'Reedward approach · recovered load harness',
+    description: 'A stepped catch keeps the returning weight off the wrist. The extra play softens the answer.',
+    benefit: 'A true-brace counter stays available for 2.1 seconds instead of 1.4.',
+    tradeoff: 'Counter damage bonus falls from 25% to 15%.',
+    modifiers: { counterDuration: 2.1, counterPower: 1.15 },
+  },
+  {
+    id: 'double-lashed', slot: 'footwear', name: 'Double-lashed boots', source: 'marlbank-4',
+    provenance: 'South Cut · recovered load harness',
+    description: 'Two crossed straps hold the ankle through a desperate change of direction.',
+    benefit: 'Dodge protection lasts 0.32 seconds instead of 0.27.',
+    tradeoff: 'Dodge costs 26 stamina instead of 22.',
+    modifiers: { dodgeProtection: .32, dodgeCost: 26 },
+  },
+  {
+    id: 'transfer-collar', slot: 'hammer', name: 'Keeper’s transfer collar', source: 'marlbank-5',
+    provenance: 'South Cut · keeper',
+    description: 'The inner collar of the apparatus, stamped for a narrow bearing. Its polished contact face sends the return down rather than out.',
+    benefit: 'Release impact increases from 68 to 84.',
+    tradeoff: 'Release radius falls from 4.1 to 3.4.',
+    modifiers: { releaseImpact: 84, releaseRange: 3.4 },
+  },
+  {
+    id: 'bench-pad', slot: 'harness', name: 'Bench-lashed shoulder pad', source: 'supply-cache',
+    provenance: 'Reedward · Marlbank work stores',
+    description: 'A thick spare rest pad, tied under the harness to carry the strain while standing braced.',
+    benefit: 'Stamina recovery while bracing doubles from 4 to 8 per second.',
+    tradeoff: 'Unbraced recovery falls from 26 to 22 per second.',
+    modifiers: { bracedRecovery: 8, restRecovery: 22 },
+  },
+  {
+    id: 'tow-strap', slot: 'footwear', name: 'Low Quay tow strap', source: 'supply-cache',
+    provenance: 'Reedward · Marlbank work stores',
+    description: 'A short length of the ferry crew’s tow binding braces the heel against a fast stride.',
+    benefit: 'Running pace increases from 5.6 to 6.2 units/s.',
+    tradeoff: 'Running costs 12 stamina per second instead of 9.',
+    modifiers: { sprintPace: 6.2, sprintCost: 12 },
+  },
 ].map(item => Object.freeze({ ...item, modifiers: Object.freeze(item.modifiers) })));
 
 export function equipmentDrops(source) {
@@ -82,7 +146,44 @@ export function equipmentDrops(source) {
 export function recoveredEquipment(progress) {
   return EQUIPMENT.filter(item => item.source === 'supply-cache'
     ? progress.collected.includes(item.source)
-    : progress.enemiesDefeated.includes(item.source));
+    : progress.enemiesDefeated.includes(item.source) && !progress.equipmentGround?.[item.source]);
+}
+
+/** Only known defeated encounters can leave a persistent salvage bundle.
+ * A missing location means direct recovery (legacy saves and non-world callers).
+ */
+export function validatedEquipmentGround(progress, raw) {
+  const result = {};
+  for (const source of progress.enemiesDefeated) {
+    if (!equipmentDrops(source).length || source === 'supply-cache') continue;
+    const point = raw?.[source];
+    if (Number.isFinite(point?.x) && Number.isFinite(point?.z) &&
+        Math.abs(point.x) <= 1000 && Math.abs(point.z) <= 1000) {
+      result[source] = { x: point.x, z: point.z };
+    }
+  }
+  return result;
+}
+
+export function leaveEquipmentDrop(progress, source, position) {
+  if (!progress.enemiesDefeated.includes(source) || source === 'supply-cache' ||
+      !equipmentDrops(source).length || !Number.isFinite(position?.x) || !Number.isFinite(position?.z)) return false;
+  progress.equipmentGround[source] = { x: position.x, z: position.z };
+  return true;
+}
+
+export function pendingEquipment(progress) {
+  return Object.entries(progress.equipmentGround ?? {}).map(([source, point]) => ({ source, ...point }));
+}
+
+/** Validate the actual proximity in the rule layer, not just the prompt. */
+export function collectEquipmentDrop(progress, source, position) {
+  const point = progress.equipmentGround?.[source];
+  if (!point || !progress.enemiesDefeated.includes(source) ||
+      !Number.isFinite(position?.x) || !Number.isFinite(position?.z) ||
+      Math.hypot(position.x-point.x, position.z-point.z) > 2.2) return false;
+  delete progress.equipmentGround[source];
+  return true;
 }
 
 export function stockEquipment() {
@@ -90,7 +191,7 @@ export function stockEquipment() {
 }
 
 /** Old saves have no loadout; invalid, foreign or unowned selections revert to stock.
- * Ownership derives from the already-persisted recovery sources, including old saves.
+ * Ownership derives from recovered sources, excluding bundles still on the shore.
  */
 export function validatedEquipment(progress, raw) {
   const owned = recoveredEquipment(progress);

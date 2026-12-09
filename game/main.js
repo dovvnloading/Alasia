@@ -3,8 +3,9 @@ import { createWorld } from './world.js';
 import { createCharacter, animateCharacter } from './characters.js';
 import { createBridleshell, animateBridleshell } from './bridleshell.js';
 import { createProgress, loadProgress, serializeProgress, objectives, interact, recordDefeat, resolveMovement, createEnemy, advanceEnemy, attackHits, damageForAttack, resolveEnemyHit, evaluateBrace, staggerEnemy } from './systems.js';
-import { STRIKES, DODGE_DURATION, equippedStrike, startStrike, startDodge, spendStamina, recoverStamina } from './player-combat.js';
-import { equipmentDrops, equipmentProfile, equipItem } from './equipment.js';
+import { STRIKES, DODGE_DURATION, equippedStrike, startStrike, startDodge, spendStamina, recoverStamina, movementPace, strikeLoad, counterDuration, counterMultiplier } from './player-combat.js';
+import { equipmentDrops, equipmentProfile, equipItem, pendingEquipment, collectEquipmentDrop } from './equipment.js';
+import { createSalvageArt } from './salvage-art.js';
 import { GameUI } from './ui.js';
 import { ShoreEffects, createTelegraph, updateTelegraph } from './effects.js';
 import { ShoreAudio } from './audio.js';
@@ -42,6 +43,8 @@ for(const [kind,x,z,facing,role] of [['siv',2,12,2.5,'Shore crew'],['ada',-3,12,
 const enemies=world.enemySpawns.map((spawn,i)=>{
   const kind=i<2?'bridleshell':spawn.kind,enemy=createEnemy(kind,spawn.x,spawn.z,`marlbank-${i}`);enemy.visualKind=kind;enemy.actor=kind==='bridleshell'?createBridleshell({variant:i}):createCharacter(kind,{variant:i%3});enemy.actor.position.set(enemy.x,world.heightAt(enemy.x,enemy.z)+.06,enemy.z);scene.add(enemy.actor);enemy.shadow=effects.shadow(kind==='warden'?2.5:kind==='bridleshell'?2.2:1.6);enemy.telegraph=createTelegraph(scene,kind==='warden'?3.15:1.8,kind==='warden'?Math.PI*2:1.65);enemy.label=ui.createLabel('', '',true);enemy.hurt=0;enemy.deathAge=0;enemy.animAttack=0;enemy.radius=kind==='bridleshell'?.62:enemy.radius;return enemy;
 });
+const salvageVisuals=new Map(enemies.map(e=>[e.id,{...createSalvageArt(scene,e.kind),label:ui.createLabel('Recover equipment',e.kind==='bridleshell'?'SHELL PARTS':e.kind==='warden'?'KEEPER’S FITTINGS':'HARNESS PARTS')} ]));
+for(const visual of salvageVisuals.values()){visual.label.classList.add('salvage-label');visual.label.hidden=true;}
 for(const house of world.occluders){house.material=house.material.clone();house.material.transparent=true;house.userData.opacity=1;}
 const objectiveMarker=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:0xe4e3cb,transparent:true,opacity:.85}));scene.add(objectiveMarker);
 const markerFoot=new THREE.Mesh(new THREE.RingGeometry(.30,.34,32),new THREE.MeshBasicMaterial({color:0xd2d7b9,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));markerFoot.rotation.x=-Math.PI/2;scene.add(markerFoot);
@@ -80,6 +83,9 @@ function handleAction(action){
   else if(action==='new-confirmed')begin(false);
   else if(action==='continue')begin(true);
   else if(['settings','controls','credits','journal','equipment','map','pause'].includes(action))openPanel(action);
+  else if(action.startsWith('gear-tab:')&&mode==='paused'&&ui.modalKind==='equipment'){
+    const slot=action.slice(9);if(ui.selectEquipmentTab(slot)){ui.showModal('equipment',{progress,settings,canRefit:canRefit()});$('modal').scrollTop=0;[...$('modal-content').querySelectorAll('[data-action]')].find(el=>el.dataset.action===action)?.focus({preventScroll:true});}
+  }
   else if(action.startsWith('equip:')&&mode==='paused'&&ui.modalKind==='equipment'&&canRefit()){
     const [,slot,id]=action.split(':');
     if(equipItem(progress,slot,id==='stock'?null:id)){
@@ -107,6 +113,13 @@ function announceEquipment(source){
 }
 function doInteract(){
   if(mode!=='playing'||!nearest)return;
+  if(nearest.kind==='equipment'){
+    const source=nearest.source;
+    if(collectEquipmentDrop(progress,source,player)){
+      nearest=null;announceEquipment(source);save();
+    }
+    return;
+  }
   const danger=enemies.some(e=>e.hp>0&&Math.hypot(e.x-player.x,e.z-player.z)<4.5);
   if(danger&&nearest.kind==='npc'){ui.toast('Make room at the landing before you stop to talk.');return;}
   dialogueWasComplete=progress.completed;const result=interact(nearest.id,progress,{dangerNearby:danger,x:player.x,z:player.z});player.hp=progress.health;resetInput();mode='dialogue';ui.mode('dialogue');ui.showDialogue(result);audio.play('ui');
@@ -141,23 +154,27 @@ function heal(){if(mode!=='playing'||player.hp<=0)return;if(progress.flasks<=0){
 function hitEnemy(e,damage){
   if(e.hp<=0)return;
   const step=equippedStrike(player,player.heavy);
-  const result=resolveEnemyHit(e,{x:player.x,z:player.z,damage:Math.round(damage*(player.counterAttack?1.25:1)),impact:step.impact,heavy:player.heavy});
+  const result=resolveEnemyHit(e,{x:player.x,z:player.z,damage:Math.round(damage*counterMultiplier(player)),impact:step.impact,heavy:player.heavy});
   e.hurt=result.armored?.12:.26;
   const length=Math.hypot(e.x-player.x,e.z-player.z)||1,direction={x:(e.x-player.x)/length,z:(e.z-player.z)/length};
   effects.impact(e.x,world.heightAt(e.x,e.z)+.8,e.z,direction,{heavy:player.heavy,armored:result.armored});
   ui.float(String(result.damage),{x:e.x,y:world.heightAt(e.x,e.z)+(e.kind==='bridleshell'?1.2:2),z:e.z},result.armored?'armored':result.exposed?'exposed':'');
   audio.play(result.armored?'armor':player.heavy?'heavy-hit':'hit',{combo:player.combo});
   impactPause(player.heavy?.065:result.armored?.025:.04,direction,player.heavy?.17:.065);
-  if(!player.heavy)player.load=Math.min(100,player.load+(result.armored?5:result.exposed?14:10));
+  if(!player.heavy)player.load=Math.min(100,player.load+strikeLoad(player,result));
   if(result.armored){combatStats.armoredHits++;if(!firstArmor){firstArmor=true;ui.toast('Its front plates turn the hammer. Move around it, or strike after its attack.','FIND THE OPENING');}}
   if(result.exposed)combatStats.exposedHits++;
   if(result.staggered&&e.hp>0){ui.float('UNBALANCED',{x:e.x,y:world.heightAt(e.x,e.z)+2.25,z:e.z},'message');e.telegraph.visible=false;}
   if(e.hp<=0){
     e.state='dead';e.deathAge=0;e.telegraph.visible=false;
-    const before=progress.fittings;const newlyDefeated=recordDefeat(progress,e.id,{boss:e.kind==='warden',fitting:e.kind==='drowned'});
+    const before=progress.fittings;const dropPosition=world.isWalkable(e.x,e.z)?{x:e.x,z:e.z}:{x:e.homeX,z:e.homeZ};
+    const newlyDefeated=recordDefeat(progress,e.id,{boss:e.kind==='warden',fitting:e.kind==='drowned',dropPosition});
     if(progress.fittings>before){ui.toast(`Sound iron recovered · ${progress.fittings} / 3`,'IN YOUR SATCHEL');audio.play('collect');}
     if(e.kind==='warden'){ui.toast('The keeper is free. Seat the collars at the handwheel.','THE HELD LOAD IS BROKEN');audio.play('bell');}
-    if(newlyDefeated)announceEquipment(e.id);
+    if(newlyDefeated&&progress.equipmentGround[e.id]){
+      ui.toast('Useful parts remain on the shore. Approach the chalk ring and recover them with E.','SALVAGE LEFT BEHIND');
+      effects.ring(dropPosition.x,world.heightAt(dropPosition.x,dropPosition.z)+.06,dropPosition.z,{radius:.8,color:0xe3d8b8,duration:.6,width:.045});
+    }
     save();
   }
 }
@@ -169,7 +186,7 @@ function hurtPlayer(event,source){
     player.invulnerable=.13;combatStats.blocks++;
     const angle=Math.atan2(event.x-player.x,event.z-player.z),direction={x:-Math.sin(angle),z:-Math.cos(angle)};
     if(verdict.perfect){
-      combatStats.perfectBraces++;player.perfectBrace=.42;player.counter=1.4;
+      combatStats.perfectBraces++;player.perfectBrace=.42;player.counter=counterDuration(player);
       staggerEnemy(source,verdict.staggerTime);source.telegraph.visible=false;
       audio.play('perfect-brace');impactPause(.055,direction,.12);
       ui.float('TRUE BRACE',{x:player.x,y:world.heightAt(player.x,player.z)+2.3,z:player.z},'perfect');
@@ -207,7 +224,7 @@ function updateSimulation(dt){
     player.dodgeTime=Math.max(0,player.dodgeTime-dt);dx=player.dodgeX*pace*dt;dz=player.dodgeZ*pace*dt;
     player.velocityX=player.velocityZ=0;player.facing=Math.atan2(player.dodgeX,player.dodgeZ);
   }else{
-    const pace=player.guardBroken>0?.7:player.bracing?1.65:player.attackTime>0?1.4:sprinting?5.6:4.35;
+    const pace=movementPace(player,sprinting);
     const smoothing=1-Math.exp(-dt*(moving?20:28));
     player.velocityX+=(v.x*pace-player.velocityX)*smoothing;player.velocityZ+=(v.z*pace-player.velocityZ)*smoothing;
     dx=player.velocityX*dt;dz=player.velocityZ*dt;player.speed=Math.hypot(player.velocityX,player.velocityZ)/4.35;
@@ -279,6 +296,7 @@ function updateSimulation(dt){
   }
   nearest=null;let distance=2.55;
   for(const target of world.interactables){const d=Math.hypot(player.x-target.x,player.z-target.z);if(d<distance){distance=d;nearest={...target,label:target.kind==='npc'?`Speak with ${target.label}`:target.id==='ferry'?'Rest at the ferry bench':target.id==='supply'?'Search the work stores':target.id==='sluice'?'Inspect the return mechanism':target.label};}}
+  for(const drop of pendingEquipment(progress)){const d=Math.hypot(player.x-drop.x,player.z-drop.z);if(d<=2.1&&d<distance){distance=d;nearest={kind:'equipment',source:drop.source,x:drop.x,z:drop.z,label:'Recover equipment · '+equipmentDrops(drop.source).length+' pieces'};}}
   saveTick+=dt;if(saveTick>12){saveTick=0;save();}
 }
 
@@ -318,6 +336,18 @@ function updatePresentation(dt){
     e.label.querySelector('.enemy-poise i').style.width=(1-e.poise/e.maxPoise)*100+'%';
     const state=e.state==='stagger'?'UNBALANCED':e.exposed?'OPEN':e.state==='windup'?{rush:'RUSH',stroke:'STRIKE',overhead:'OVERHEAD',sweep:'SWEEP',slam:'GROUND STRIKE'}[e.attackKind]||'':e.kind==='bridleshell'?'PLATED':'';
     e.label.querySelector('.enemy-state').textContent=state;e.label.classList.toggle('exposed',e.exposed);e.label.classList.toggle('winding',e.state==='windup');
+  }
+  for(const [source,visual] of salvageVisuals){
+    const point=progress.equipmentGround[source];
+    const visible=!!point&&mode!=='menu'&&!(mode==='paused'&&resumeMode==='menu');
+    visual.group.visible=visible;
+    if(!visible){visual.label.hidden=true;continue;}
+    const height=world.heightAt(point.x,point.z);
+    visual.group.position.set(point.x,height+.035,point.z);
+    visual.locator.position.y=.73+(settings.reducedMotion?0:Math.sin(simTime*2)*.055);
+    const p=project({x:point.x,y:height+1.07,z:point.z});
+    visual.label.hidden=!p.visible||Math.hypot(player.x-point.x,player.z-point.z)>7;
+    visual.label.style.left=p.x+'px';visual.label.style.top=p.y+'px';
   }
   const boss=enemies.find(e=>e.kind==='warden');
   $('boss-panel').hidden=mode==='menu'||boss.hp<=0||Math.hypot(player.x-boss.x,player.z-boss.z)>12;
@@ -398,7 +428,7 @@ function frame(now){
 // Optional read-only diagnostics for maintainers; no test-only gameplay shortcuts.
 if(new URLSearchParams(location.search).has('debug'))window.__alasia={snapshot:()=>({
   mode,player:{x:player.x,z:player.z,hp:player.hp,stamina:player.stamina,load:player.load,facing:player.facing,bracing:player.bracing,braceAge:player.braceAge,attackTime:player.attackTime,dodgeTime:player.dodgeTime,counter:player.counter,combo:player.combo},
-  progress:loadProgress(progress),combat:{...combatStats},camera:{angle:cameraAngle,distance:cameraDistance},
+  progress:loadProgress(progress),salvage:pendingEquipment(progress),combat:{...combatStats},camera:{angle:cameraAngle,distance:cameraDistance},
   enemies:enemies.map(e=>({id:e.id,kind:e.kind,x:e.x,z:e.z,hp:e.hp,state:e.state,facing:e.facing,phase:e.phase,poise:e.poise,exposed:e.exposed,attackKind:e.attackKind,windupProgress:e.windupProgress,windupDuration:e.windupDuration,attackRange:e.attackRange,attackShape:e.attackShape,attackArc:e.attackArc,attackWidth:e.attackWidth,telegraphX:e.telegraphX,telegraphZ:e.telegraphZ,telegraphAngle:e.telegraphAngle})),
   render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles},world:world.artStats,
 })};

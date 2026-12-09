@@ -13,6 +13,7 @@ export function equippedStrike(player, heavy = false, combo = player.combo) {
   if (heavy) return { ...RELEASE, range: gear.releaseRange ?? RELEASE.range, impact: gear.releaseImpact ?? RELEASE.impact };
   const base = STRIKES[combo];
   return { ...base,
+    duration: base.duration * (gear.lightDurationScale ?? 1),
     stamina: base.stamina + (gear.lightCostDelta ?? 0) + (combo === 2 ? gear.finisherCostDelta ?? 0 : 0),
     impact: base.impact + (gear.lightImpactDelta ?? 0) + (combo === 2 ? gear.finisherImpactDelta ?? 0 : 0),
   };
@@ -55,7 +56,7 @@ export function startDodge(player, direction) {
   player.dodgeX = length > .05 ? direction.x / length : Math.sin(player.facing);
   player.dodgeZ = length > .05 ? direction.z / length : Math.cos(player.facing);
   player.dodgeTime = DODGE_DURATION;
-  player.invulnerable = .27;
+  player.invulnerable = player.gear?.dodgeProtection ?? .27;
   player.attackTime = 0;
   player.bracing = false;
   spendStamina(player, player.gear?.dodgeCost ?? 22, .5);
@@ -66,5 +67,19 @@ export function recoverStamina(player, dt, sprinting = false) {
   player.staminaDelay = Math.max(0, (player.staminaDelay || 0) - dt);
   if (sprinting) { spendStamina(player, dt * (player.gear?.sprintCost ?? 9), .28); return; }
   if (player.attackTime > 0 || player.dodgeTime > 0 || player.guardBroken > 0 || player.staminaDelay > 0) return;
-  player.stamina = Math.min(100, player.stamina + dt * (player.bracing ? 4 : 26));
+  player.stamina = Math.min(100, player.stamina + dt * (player.bracing ? (player.gear?.bracedRecovery ?? 4) : (player.gear?.restRecovery ?? 26)));
 }
+
+export function movementPace(player, sprinting = false) {
+  const gear = player.gear ?? {};
+  return player.guardBroken > 0 ? .7 : player.bracing ? (gear.bracePace ?? 1.65) :
+    player.attackTime > 0 ? 1.4 : sprinting ? (gear.sprintPace ?? 5.6) : (gear.walkPace ?? 4.35);
+}
+
+export function strikeLoad(player, result) {
+  const gear = player.gear ?? {};
+  return result.armored ? (gear.armoredLoad ?? 5) : result.exposed ? (gear.exposedLoad ?? 14) : 10;
+}
+
+export function counterDuration(player) { return player.gear?.counterDuration ?? 1.4; }
+export function counterMultiplier(player) { return player.counterAttack ? (player.gear?.counterPower ?? 1.25) : 1; }

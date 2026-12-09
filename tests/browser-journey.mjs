@@ -207,6 +207,12 @@ try {
   await page.keyboard.press('Tab');
   await page.locator('#modal-backdrop').waitFor({ state: 'visible' });
   await capture(page, 'journal');
+  await page.locator('[data-action="equipment"]').click();
+  await page.locator('[data-action="gear-tab:ledger"]').click();
+  await page.locator('.gear-ledger').filter({hasText:'Marlbank work stores'}).filter({hasText:'RECOVERED'}).waitFor();
+  await page.locator('[data-action="gear-tab:hammer"]').click();
+  await page.locator('[data-action="equip:hammer:short-socket"]').waitFor();
+  await capture(page, 'equipment-stores');
   const paused = await snapshot(page);
   await page.waitForTimeout(600);
   const stillPaused = await snapshot(page);
@@ -235,6 +241,20 @@ try {
   assert.ok(state.combat.exposedHits>0,'Recovery openings must reward actual hammer strikes.');
   results.checks.push('Defeated the keeper and recovered all fittings with real movement, strikes, release, timed braces, dodges and dressings.');
   await capture(page, 'south-cut-cleared');
+  const keeperSalvage=state.salvage.find(drop=>drop.source==='marlbank-5');
+  assert.ok(keeperSalvage,'The keeper must leave a physical equipment bundle.');
+  await moveTo(page,keeperSalvage.x,keeperSalvage.z);
+  await page.locator('#interaction-label').filter({hasText:'Recover equipment'}).waitFor();
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>!window.__alasia.snapshot().salvage.some(drop=>drop.source==='marlbank-5'));
+  await waitSimulation(page,1.6);
+  await page.keyboard.press('Tab');await page.locator('[data-action="equipment"]').click();
+  await page.locator('[data-action="gear-tab:harness"]').click();
+  await page.locator('[data-action="equip:harness:keeper-yoke"]').click();
+  assert.equal((await snapshot(page)).progress.equipment.harness,'keeper-yoke');
+  await capture(page,'equipment-keeper');
+  await page.keyboard.press('Escape');
+  results.checks.push('Recovered the keeper’s physical bundle using normal controls and fitted its yoke.');
   await moveTo(page, 0, -27);
   state = await interactWith(page, 'sluice');
   assert.equal(state.progress.sluiceRepaired, true);
@@ -256,6 +276,8 @@ try {
   assert.equal(state.progress.completed, true);
   assert.equal(state.progress.sluiceRepaired, true);
   assert.deepEqual(state.progress.enemiesDefeated, results.completedProgress.enemiesDefeated);
+  assert.deepEqual(state.progress.equipmentGround,results.completedProgress.equipmentGround);
+  assert.equal(state.progress.equipment.harness,'keeper-yoke');
   assert.ok(state.enemies.filter(e => results.completedProgress.enemiesDefeated.includes(e.id)).every(e => e.hp === 0));
   results.checks.push('A real reload/Continue restored completed work and kept defeated enemies defeated.');
 

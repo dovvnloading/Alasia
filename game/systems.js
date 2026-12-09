@@ -3,7 +3,7 @@
  * No DOM, renderer, clock, storage or network dependencies belong in this file.
  */
 
-import { stockEquipment, validatedEquipment } from './equipment.js';
+import { stockEquipment, validatedEquipment, validatedEquipmentGround, leaveEquipmentDrop } from './equipment.js';
 
 export const SAVE_VERSION = 1;
 export const MAX_HEALTH = 100;
@@ -27,6 +27,7 @@ export function createProgress() {
     enemiesDefeated: [],
     collected: [],
     equipment: stockEquipment(),
+    equipmentGround: {},
     checkpoint: { x: 0, z: 14 },
     health: MAX_HEALTH,
     flasks: MAX_FLASKS,
@@ -175,11 +176,12 @@ export function interact(id, progress, context = {}) {
 }
 
 /** Register each defeated actor exactly once. A fitting can be awarded directly or dropped for interaction. */
-export function recordDefeat(progress, id, { boss = false, fitting = false } = {}) {
+export function recordDefeat(progress, id, { boss = false, fitting = false, dropPosition } = {}) {
   if (typeof id !== 'string' || !id || progress.enemiesDefeated.includes(id)) return false;
   progress.enemiesDefeated.push(id);
   if (boss) progress.bossDefeated = true;
   if (fitting) collectFitting(progress, `enemy:${id}`);
+  leaveEquipmentDrop(progress, id, dropPosition);
   return true;
 }
 
@@ -213,6 +215,8 @@ export function loadProgress(raw) {
       // Keep saves created before the island rename compatible with the same actors and pickups.
       result[key] = [...new Set(values.map(value => value.replace(/^(enemy:)?orren-(\d+)$/, '$1marlbank-$2')))];
     }
+    // Old saves have no ground bundles: defeated sources stay recovered.
+    result.equipmentGround = validatedEquipmentGround(result, input.equipmentGround);
     result.equipment = validatedEquipment(result, input.equipment);
     if (input.checkpoint !== undefined) {
       if (!input.checkpoint || !finite(input.checkpoint.x) || !finite(input.checkpoint.z)) return null;

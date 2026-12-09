@@ -66,7 +66,7 @@ A Linewright can use pylons as route points, a Shorer can catch a stroke to redi
 
 ### Playable Marlbank equipment
 
-The first implemented selection is eight recoverable parts for the Shorer. Recovery is guaranteed and unique per source, not a random rarity roll: a defeated creature or freed harness is salvaged automatically, as with the existing mission iron. The work stores have two spare parts. A shell yields organic inserts, not a finished weapon. Three independent slots keep the iconic hammer and silhouette intact.
+The implemented selection contains sixteen recoverable parts for the Shorer. Recovery is guaranteed and unique per source, not a random rarity roll: each defeated creature or freed harness leaves a visible salvage bundle with two useful pieces. The player collects it by approaching and interacting; a persistent location and shore-chart marker let the player return later. The work stores have four spare parts. Mission iron still recovers as before, so the new equipment loop never gates the work order. A shell yields organic inserts, not a finished weapon. Three independent slots keep the iconic hammer and silhouette intact.
 
 | Recovered piece | Slot | Source | Benefit / cost |
 | --- | --- | --- | --- |
@@ -78,8 +78,16 @@ The first implemented selection is eight recoverable parts for the Shorer. Recov
 | Keeper’s return yoke | Harness | South Cut keeper | True-brace load 46 / timing window 0.14 s |
 | Short work socket | Hammer | Work stores | Light strikes cost 2 less stamina / impact −4 |
 | Split-sole binding | Footwear | Work stores | Sprint 6 stamina per second / dodge 25 stamina |
+| Rear-joint shim | Hammer | First bridleshell | Exposed hits store 19 load / armored hits store 2 |
+| Ribbed toe plate | Footwear | Second bridleshell | Brace pace 2.1 / normal walk pace 4.05 |
+| Offset keeper pin | Hammer | First Held harness | Light strikes 10% shorter / impact −5 |
+| Reedward shoulder catch | Harness | Second Held harness | Counter window 2.1 s / damage bonus 15% |
+| Double-lashed boots | Footwear | Third Held harness | Dodge protection 0.32 s / stamina cost 26 |
+| Keeper’s transfer collar | Hammer | South Cut keeper | Release impact 84 / radius 3.4 |
+| Bench-lashed shoulder pad | Harness | Work stores | Braced recovery 8/s / unbraced recovery 22/s |
+| Low Quay tow strap | Footwear | Work stores | Sprint pace 6.2 / stamina drain 12/s |
 
-Stock values remain unchanged (dodge 22, sprint 9 per second, normal brace load 18, true-brace window 0.18 s and load 34, release radius 4.1 and impact 68). The folio lets players switch or restore a slot outside immediate danger and action commitment. Equipment is not a mission prerequisite and is not consumed by repairs. Existing saves recover ownership from defeated actor and collected store IDs; equipped selections are validated independently.
+Stock values remain unchanged (dodge 22, sprint 9 per second, normal brace load 18, true-brace window 0.18 s and load 34, release radius 4.1 and impact 68). The folio lets players switch or restore a slot outside immediate danger and action commitment. Equipment is not a mission prerequisite and is not consumed by repairs. Existing saves recover ownership from defeated actor and collected store IDs; new saves also track pending bundles. Equipped selections are validated independently against actually collected sources. The field folio has slot-specific comparisons, current loadout, and a seven-source recovery ledger.
 
 These values are initial prototype tuning, not final campaign balance; use playtesting to evaluate whether each tradeoff earns its place.
 

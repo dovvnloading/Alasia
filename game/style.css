@@ -39,3 +39,25 @@
 .modal .gear-card .gear-selected{background:#3a4140;color:#d1dbca}
 .modal .gear-card button:disabled{opacity:.55;cursor:not-allowed}
 .modal .gear-warning{border-left:2px solid #c09a87;padding-left:12px;color:#d5b8a8}
+
+/* Recovery ledger and compact loadout navigation. */
+.gear-progress{height:4px;background:#55575a;margin:13px 0 17px}
+.gear-progress i{height:100%;display:block;background:#bcc8ae}
+.gear-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gear-overview>div{padding:10px;background:#25272a;border:1px solid #a5a7aa30;overflow-wrap:anywhere}
+.gear-overview span{display:block;font-size:9px;color:#a6a8aa;margin-bottom:7px}
+.gear-overview strong{font-size:12px}
+.gear-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:16px}
+.gear-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:53px;background:#37393c;border:1px solid #a5a7aa40;color:#d2d4d5;padding:7px 3px;font-size:10px;line-height:1.3;text-align:center}
+.gear-tab svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.4}
+.gear-tab[aria-pressed=true]{background:#c8cacd;color:#2f3134;border-color:#c8cacd}
+.gear-slot h3 small{margin-left:auto;color:#a7a9ab;font:10px sans-serif}
+.gear-ledger{border-bottom:1px solid #a5a7aa30;padding:12px 0}
+.modal .gear-ledger p{margin:5px 0 0;font-size:12px}
+.gear-ledger [data-recovery="ON THE SHORE"]{color:#ead0a2}
+.gear-ledger [data-recovery="NOT YET RECOVERED"]{color:#aeb0b3}
+.map-legend{flex-wrap:wrap}
+.map-legend .map-salvage:before{background:transparent;border:1px solid #ead0a2}
+.salvage-label .npc-name{color:#f0dfbb}
+.salvage-label .npc-role{color:#d4bf9a}
+@media(max-width:480px){.gear-overview{grid-template-columns:1fr}.gear-overview>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.gear-overview span{margin:0}.gear-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.gear-tab{flex-direction:row;min-height:44px}}
